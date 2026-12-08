@@ -308,3 +308,437 @@ export function insertPointOnContourSegment(
  * Supports M/m, L/l, H/h, V/v, C/c, S/s, Q/q, T/t, Z/z.
  * If `flipYHeight` is specified, converts SVG Y-down into Font Y-up (`fontY = flipYHeight - svgY`).
  */
+export function svgPathToContours(
+  d: string,
+  options?: { flipYHeight?: number; scale?: number; offsetX?: number; offsetY?: number }
+): Contour[] {
+  const scale = options?.scale ?? 1;
+  const offsetX = options?.offsetX ?? 0;
+  const offsetY = options?.offsetY ?? 0;
+  const flipY = options?.flipYHeight;
+
+  const toFont = (x: number, y: number): Vec2 => ({
+    x: Math.round(x * scale + offsetX),
+    y: Math.round((flipY !== undefined ? flipY - y : y) * scale + offsetY),
+  });
+
+  const tokens = d.match(/[a-zA-Z]|[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/g);
+  if (!tokens) return [];
+
+  const contours: Contour[] = [];
+  let current: Contour | null = null;
+  let cx = 0;
+  let cy = 0;
+  let startX = 0;
+  let startY = 0;
+  let lastCmd = '';
+  let lastC2x = 0;
+  let lastC2y = 0;
+  let idx = 0;
+
+  const nextNum = () => {
+    const val = parseFloat(tokens[idx++] ?? '0');
+    return Number.isFinite(val) ? val : 0;
+  };
+  const isNum = () => idx < tokens.length && !/^[a-zA-Z]$/.test(tokens[idx]);
+
+  const ensureContour = () => {
+    if (!current) {
+      current = { id: createId('ctr'), closed: false, points: [] };
+      contours.push(current);
+    }
+    return current;
+  };
+
+  while (idx < tokens.length) {
+    let cmd = tokens[idx];
+    if (/^[a-zA-Z]$/.test(cmd)) {
+      idx++;
+    } else {
+      cmd = lastCmd === 'M' ? 'L' : lastCmd === 'm' ? 'l' : lastCmd;
+    }
+
+    switch (cmd) {
+      case 'M':
+      case 'm': {
+        let first = true;
+        while (isNum()) {
+          const x = nextNum() + (cmd === 'm' ? cx : 0);
+          const y = nextNum() + (cmd === 'm' ? cy : 0);
+          cx = x;
+          cy = y;
+          const pt = toFont(cx, cy);
+          if (first) {
+            startX = cx;
+            startY = cy;
+            current = {
+              id: createId('ctr'),
+              closed: false,
+              points: [{ id: createId('pt'), x: pt.x, y: pt.y, type: 'corner', handleIn: null, handleOut: null }],
+            };
+            contours.push(current);
+            first = false;
+          } else {
+            ensureContour().points.push({
+              id: createId('pt'),
+              x: pt.x,
+              y: pt.y,
+              type: 'corner',
+              handleIn: null,
+              handleOut: null,
+            });
+          }
+        }
+        break;
+      }
+      case 'L':
+      case 'l': {
+        while (isNum()) {
+          cx = nextNum() + (cmd === 'l' ? cx : 0);
+          cy = nextNum() + (cmd === 'l' ? cy : 0);
+          const pt = toFont(cx, cy);
+          ensureContour().points.push({
+            id: createId('pt'),
+            x: pt.x,
+            y: pt.y,
+            type: 'corner',
+            handleIn: null,
+            handleOut: null,
+          });
+        }
+        break;
+      }
+      case 'H':
+      case 'h': {
+        while (isNum()) {
+          cx = nextNum() + (cmd === 'h' ? cx : 0);
+          const pt = toFont(cx, cy);
+          ensureContour().points.push({
+            id: createId('pt'),
+            x: pt.x,
+            y: pt.y,
+            type: 'corner',
+            handleIn: null,
+            handleOut: null,
+          });
+        }
+        break;
+      }
+      case 'V':
+      case 'v': {
+        while (isNum()) {
+          cy = nextNum() + (cmd === 'v' ? cy : 0);
+          const pt = toFont(cx, cy);
+          ensureContour().points.push({
+            id: createId('pt'),
+            x: pt.x,
+            y: pt.y,
+            type: 'corner',
+            handleIn: null,
+            handleOut: null,
+          });
+        }
+        break;
+      }
+      case 'C':
+      case 'c': {
+        while (isNum()) {
+          const baseX = cmd === 'c' ? cx : 0;
+          const baseY = cmd === 'c' ? cy : 0;
+          const x1 = nextNum() + baseX;
+          const y1 = nextNum() + baseY;
+          const x2 = nextNum() + baseX;
+          const y2 = nextNum() + baseY;
+          const x = nextNum() + baseX;
+          const y = nextNum() + baseY;
+
+          const ctr = ensureContour();
+          const prev = ctr.points[ctr.points.length - 1];
+          const cp1 = toFont(x1, y1);
+          const cp2 = toFont(x2, y2);
+          const end = toFont(x, y);
+          if (prev) {
+            prev.handleOut = { x: cp1.x - prev.x, y: cp1.y - prev.y };
+          }
+          ctr.points.push({
+            id: createId('pt'),
+            x: end.x,
+            y: end.y,
+            type: 'smooth',
+            handleIn: { x: cp2.x - end.x, y: cp2.y - end.y },
+            handleOut: null,
+          });
+          lastC2x = x2;
+          lastC2y = y2;
+          cx = x;
+          cy = y;
+        }
+        break;
+      }
+      case 'S':
+      case 's': {
+        while (isNum()) {
+          const baseX = cmd === 's' ? cx : 0;
+          const baseY = cmd === 's' ? cy : 0;
+          const x1 = ['C', 'c', 'S', 's'].includes(lastCmd) ? 2 * cx - lastC2x : cx;
+          const y1 = ['C', 'c', 'S', 's'].includes(lastCmd) ? 2 * cy - lastC2y : cy;
+          const x2 = nextNum() + baseX;
+          const y2 = nextNum() + baseY;
+          const x = nextNum() + baseX;
+          const y = nextNum() + baseY;
+
+          const ctr = ensureContour();
+          const prev = ctr.points[ctr.points.length - 1];
+          const cp1 = toFont(x1, y1);
+          const cp2 = toFont(x2, y2);
+          const end = toFont(x, y);
+          if (prev) {
+            prev.handleOut = { x: cp1.x - prev.x, y: cp1.y - prev.y };
+          }
+          ctr.points.push({
+            id: createId('pt'),
+            x: end.x,
+            y: end.y,
+            type: 'smooth',
+            handleIn: { x: cp2.x - end.x, y: cp2.y - end.y },
+            handleOut: null,
+          });
+          lastC2x = x2;
+          lastC2y = y2;
+          cx = x;
+          cy = y;
+        }
+        break;
+      }
+      case 'Q':
+      case 'q': {
+        while (isNum()) {
+          const baseX = cmd === 'q' ? cx : 0;
+          const baseY = cmd === 'q' ? cy : 0;
+          const qx = nextNum() + baseX;
+          const qy = nextNum() + baseY;
+          const x = nextNum() + baseX;
+          const y = nextNum() + baseY;
+
+          // Elevate quadratic Bézier (P0, Q, P2) to exact cubic Bézier
+          const c1x = cx + (2 / 3) * (qx - cx);
+          const c1y = cy + (2 / 3) * (qy - cy);
+          const c2x = x + (2 / 3) * (qx - x);
+          const c2y = y + (2 / 3) * (qy - y);
+
+          const ctr = ensureContour();
+          const prev = ctr.points[ctr.points.length - 1];
+          const cp1 = toFont(c1x, c1y);
+          const cp2 = toFont(c2x, c2y);
+          const end = toFont(x, y);
+          if (prev) {
+            prev.handleOut = { x: cp1.x - prev.x, y: cp1.y - prev.y };
+          }
+          ctr.points.push({
+            id: createId('pt'),
+            x: end.x,
+            y: end.y,
+            type: 'smooth',
+            handleIn: { x: cp2.x - end.x, y: cp2.y - end.y },
+            handleOut: null,
+          });
+          lastC2x = qx;
+          lastC2y = qy;
+          cx = x;
+          cy = y;
+        }
+        break;
+      }
+      case 'Z':
+      case 'z': {
+        if (current && current.points.length > 1) {
+          current.closed = true;
+          const firstPt = current.points[0];
+          const lastPt = current.points[current.points.length - 1];
+          if (Math.hypot(firstPt.x - lastPt.x, firstPt.y - lastPt.y) <= 1.5) {
+            if (lastPt.handleIn) {
+              firstPt.handleIn = { ...lastPt.handleIn };
+            }
+            current.points.pop();
+          }
+        }
+        cx = startX;
+        cy = startY;
+        current = null;
+        break;
+      }
+      default:
+        break;
+    }
+    lastCmd = cmd;
+  }
+
+  return contours.filter((c) => c.points.length > 0);
+}
+
+/** Create a closed rectangular contour in font coordinates (clockwise outer). */
+export function createRectContour(x: number, y: number, w: number, h: number, counter = false): Contour {
+  const pts: Vec2[] = counter
+    ? [
+        { x, y },
+        { x: x + w, y },
+        { x: x + w, y: y + h },
+        { x, y: y + h },
+      ]
+    : [
+        { x, y },
+        { x, y: y + h },
+        { x: x + w, y: y + h },
+        { x: x + w, y },
+      ];
+  return {
+    id: createId('ctr'),
+    closed: true,
+    points: pts.map((p) => ({
+      id: createId('pt'),
+      x: Math.round(p.x),
+      y: Math.round(p.y),
+      type: 'corner',
+      handleIn: null,
+      handleOut: null,
+    })),
+  };
+}
+
+/** Create a closed cubic-Bézier ellipse contour (clockwise outer, CCW if counter=true). */
+export function createEllipseContour(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  counter = false
+): Contour {
+  const k = 0.5522847498;
+  const kx = Math.round(rx * k);
+  const ky = Math.round(ry * k);
+
+  // Clockwise in Y-up coordinates: Top -> Right -> Bottom -> Left
+  const cwPoints: BezierPoint[] = [
+    {
+      id: createId('pt'),
+      x: Math.round(cx),
+      y: Math.round(cy + ry),
+      type: 'symmetric',
+      handleIn: { x: -kx, y: 0 },
+      handleOut: { x: kx, y: 0 },
+    },
+    {
+      id: createId('pt'),
+      x: Math.round(cx + rx),
+      y: Math.round(cy),
+      type: 'symmetric',
+      handleIn: { x: 0, y: ky },
+      handleOut: { x: 0, y: -ky },
+    },
+    {
+      id: createId('pt'),
+      x: Math.round(cx),
+      y: Math.round(cy - ry),
+      type: 'symmetric',
+      handleIn: { x: kx, y: 0 },
+      handleOut: { x: -kx, y: 0 },
+    },
+    {
+      id: createId('pt'),
+      x: Math.round(cx - rx),
+      y: Math.round(cy),
+      type: 'symmetric',
+      handleIn: { x: 0, y: -ky },
+      handleOut: { x: 0, y: ky },
+    },
+  ];
+
+  const base: Contour = { id: createId('ctr'), closed: true, points: cwPoints };
+  return counter ? reverseContour(base) : base;
+}
+
+/** Apply affine + parametric weight/width/slant transform to contours.
+ * Used for deriving Bold/Italic styles and rendering the Variable Font Studio preview.
+ */
+export function transformContours(
+  contours: Contour[],
+  opts: {
+    scaleX?: number;
+    scaleY?: number;
+    slantDeg?: number;
+    weightOffset?: number; // positive expands outward, negative thins
+    translateX?: number;
+    translateY?: number;
+    pivotY?: number;
+  }
+): Contour[] {
+  const scaleX = opts.scaleX ?? 1;
+  const scaleY = opts.scaleY ?? 1;
+  const shear = Math.tan(((opts.slantDeg ?? 0) * Math.PI) / 180);
+  const weightOffset = opts.weightOffset ?? 0;
+  const tx = opts.translateX ?? 0;
+  const ty = opts.translateY ?? 0;
+  const pivotY = opts.pivotY ?? 0;
+
+  return contours.map((contour) => {
+    // Estimate signed area to know whether outward normal is left or right of tangent
+    const area = computeContourSignedArea(contour);
+    // In Y-up coords, CW has area < 0, outward normal points LEFT of edge direction (-dy, dx)
+    const sign = area < 0 ? 1 : -1;
+    const pts = contour.points;
+
+    const transformedPoints: BezierPoint[] = pts.map((pt, i) => {
+      let ox = 0;
+      let oy = 0;
+      if (Math.abs(weightOffset) > 0.1 && pts.length >= 2) {
+        const prev = pts[(i - 1 + pts.length) % pts.length];
+        const next = pts[(i + 1) % pts.length];
+        const dx1 = pt.x - prev.x;
+        const dy1 = pt.y - prev.y;
+        const l1 = Math.hypot(dx1, dy1) || 1;
+        const dx2 = next.x - pt.x;
+        const dy2 = next.y - pt.y;
+        const l2 = Math.hypot(dx2, dy2) || 1;
+
+        const nx1 = (-dy1 / l1) * sign;
+        const ny1 = (dx1 / l1) * sign;
+        const nx2 = (-dy2 / l2) * sign;
+        const ny2 = (dx2 / l2) * sign;
+        let nx = nx1 + nx2;
+        let ny = ny1 + ny2;
+        const nl = Math.hypot(nx, ny) || 1;
+        nx /= nl;
+        ny /= nl;
+        // Favor horizontal stem expansion (classic typographic boldening)
+        ox = nx * weightOffset;
+        oy = ny * weightOffset * 0.45;
+      }
+
+      const rawX = pt.x + ox;
+      const rawY = pt.y + oy;
+      const finalX = Math.round(rawX * scaleX + (rawY - pivotY) * shear + tx);
+      const finalY = Math.round(rawY * scaleY + ty);
+
+      const mapHandle = (h?: Vec2 | null): Vec2 | null => {
+        if (!h) return null;
+        return {
+          x: Math.round(h.x * scaleX + h.y * shear),
+          y: Math.round(h.y * scaleY),
+        };
+      };
+
+      return {
+        ...pt,
+        x: finalX,
+        y: finalY,
+        handleIn: mapHandle(pt.handleIn),
+        handleOut: mapHandle(pt.handleOut),
+      };
+    });
+
+    return {
+      ...contour,
+      points: transformedPoints,
+    };
+  });
+}

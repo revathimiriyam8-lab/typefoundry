@@ -119,3 +119,84 @@ def project_detail(request, project_id: str):
     return JsonResponse({"deleted": True, "id": project_id})
 
 
+@require_http_methods(["GET"])
+def project_backups(request, project_id: str):
+    try:
+        bdir = _resolve_project_dir(project_id) / "backups"
+        if not bdir.exists():
+            return JsonResponse({"backups": []})
+        items = []
+        for f in sorted(bdir.iterdir(), reverse=True):
+            if f.is_file() and SAFE_BACKUP_RE.match(f.name):
+                st = f.stat()
+                items.append(
+                    {
+                        "filename": f.name,
+                        "timestamp": datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat(),
+                        "sizeBytes": st.st_size,
+                    }
+                )
+        return JsonResponse({"backups": items})
+    except Exception as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+
+@require_http_methods(["POST"])
+def restore_backup(request, project_id: str, filename: str):
+    if not SAFE_BACKUP_RE.match(filename):
+        return JsonResponse({"error": "Invalid backup filename."}, status=400)
+    try:
+        pdir = _resolve_project_dir(project_id)
+        bfile = (pdir / "backups" / filename).resolve()
+        if not str(bfile).startswith(str((pdir / "backups").resolve()) + os.sep) or not bfile.exists():
+            return JsonResponse({"error": "Backup not found."}, status=404)
+        restored = json.loads(bfile.read_text(encoding="utf-8"))
+        restored["id"] = project_id
+        _write_json_atomic(pdir / "project.json", restored)
+        return JsonResponse(restored)
+    except Exception as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
+
+
+@require_http_methods(["POST"])
+def export_font(request, project_id: str):
+    try:
+        body = json.loads(request.body.decode("utf-8"))
+        fmt = body.get("format", "otf")
+        pdir = _resolve_project_dir(project_id)
+        project = body.get("project") or json.loads((pdir / "project.json").read_text(encoding="utf-8"))
+        styles = project.get("styles", [])
+        style = next((s for s in styles if s.get("id") == body.get("styleId")), styles[0])
+        binary = compile_project_style(project, style, fmt=fmt if fmt in ("otf", "ttf", "woff") else "otf")
+        exports_dir = pdir / "exports"
+        exports_dir.mkdir(exist_ok=True)
+        fname = f"{project.get('slug', project_id)}-{style.get('name', 'regular').lower()}.{fmt}"
+        (exports_dir / fname).write_bytes(binary)
+        return JsonResponse(
+            {
+                "filename": fname,
+                "mimeType": f"font/{fmt}",
+                "savedPath": f"TypeFoundryProjects/{project_id}/exports/{fname}",
+                "byteLength": len(binary),
+                "base64": base64.b64encode(binary).decode("ascii"),
+            }
+        )
+    except Exception as exc:
+        return JsonResponse({"error": str(exc)}, status=500)
+
+
+@require_http_methods(["POST"])
+def import_font(request):
+    return JsonResponse({"error": "Use FontTools TTFont import via TypeFoundry CLI or Studio server."}, status=501)
+
+
+@require_http_methods(["POST"])
+def validate_font(request):
+    try:
+        body = json.loads(request.body.decode("utf-8"))
+        project = body["project"]
+        style = project["styles"][0]
+        raw = compile_project_style(project, style, fmt="otf")
+        return JsonResponse({"valid": True, "compiledBytes": len(raw), "issues": []})
+    except Exception as exc:
+        return JsonResponse({"valid": False, "error": str(exc)}, status=400)

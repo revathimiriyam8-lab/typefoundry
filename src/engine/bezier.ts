@@ -81,3 +81,115 @@ export function getSegmentCubics(a: BezierPoint, b: BezierPoint): {
 /** Convert font-space Contours into an SVG path string.
  * If `flipYHeight` is provided, maps font Y (upward) to SVG Y (downward): svgY = flipYHeight - fontY.
  */
+export function contoursToSvgPath(contours: Contour[], flipYHeight?: number): string {
+  const fy = (y: number) => (flipYHeight !== undefined ? flipYHeight - y : y);
+  const fmt = (n: number) => Number(n.toFixed(2));
+  const parts: string[] = [];
+
+  for (const contour of contours) {
+    const pts = contour.points;
+    if (pts.length === 0) continue;
+
+    parts.push(`M ${fmt(pts[0].x)} ${fmt(fy(pts[0].y))}`);
+    const segCount = contour.closed ? pts.length : pts.length - 1;
+
+    for (let i = 0; i < segCount; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const { isCurve, p1, p2, p3 } = getSegmentCubics(a, b);
+      if (isCurve) {
+        parts.push(
+          `C ${fmt(p1.x)} ${fmt(fy(p1.y))} ${fmt(p2.x)} ${fmt(fy(p2.y))} ${fmt(p3.x)} ${fmt(fy(p3.y))}`
+        );
+      } else {
+        parts.push(`L ${fmt(p3.x)} ${fmt(fy(p3.y))}`);
+      }
+    }
+
+    if (contour.closed) {
+      parts.push('Z');
+    }
+  }
+  return parts.join(' ');
+}
+
+/** Compute tight bounding box across all contours by sampling curves. */
+export function computeContoursBBox(contours: Contour[]): BBox {
+  let xMin = Infinity;
+  let yMin = Infinity;
+  let xMax = -Infinity;
+  let yMax = -Infinity;
+
+  const include = (x: number, y: number) => {
+    if (x < xMin) xMin = x;
+    if (y < yMin) yMin = y;
+    if (x > xMax) xMax = x;
+    if (y > yMax) yMax = y;
+  };
+
+  for (const contour of contours) {
+    const pts = contour.points;
+    if (pts.length === 0) continue;
+    if (pts.length === 1) {
+      include(pts[0].x, pts[0].y);
+      continue;
+    }
+    const segCount = contour.closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < segCount; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      const { isCurve, p0, p1, p2, p3 } = getSegmentCubics(a, b);
+      include(p0.x, p0.y);
+      include(p3.x, p3.y);
+      if (isCurve) {
+        const steps = 20;
+        for (let s = 1; s < steps; s++) {
+          const pt = evalCubicBezier(p0, p1, p2, p3, s / steps);
+          include(pt.x, pt.y);
+        }
+      }
+    }
+  }
+
+  if (!Number.isFinite(xMin)) {
+    return { xMin: 0, yMin: 0, xMax: 0, yMax: 0, width: 0, height: 0 };
+  }
+  return {
+    xMin: Math.round(xMin),
+    yMin: Math.round(yMin),
+    xMax: Math.round(xMax),
+    yMax: Math.round(yMax),
+    width: Math.round(xMax - xMin),
+    height: Math.round(yMax - yMin),
+  };
+}
+
+/** Compute signed polygon area of sampled contour in font coordinates (Y-up).
+ * Negative = clockwise (outer contour in TrueType/PS conventions), Positive = counter-clockwise (counter/hole).
+ */
+export function computeContourSignedArea(contour: Contour): number {
+  const pts = contour.points;
+  if (pts.length < 2) return 0;
+  const sampled: Vec2[] = [];
+  const segCount = contour.closed ? pts.length : pts.length - 1;
+  for (let i = 0; i < segCount; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const { isCurve, p0, p1, p2, p3 } = getSegmentCubics(a, b);
+    sampled.push(p0);
+    if (isCurve) {
+      for (let s = 1; s < 12; s++) {
+        sampled.push(evalCubicBezier(p0, p1, p2, p3, s / 12));
+      }
+    }
+  }
+  let area = 0;
+  for (let i = 0; i < sampled.length; i++) {
+    const p1 = sampled[i];
+    const p2 = sampled[(i + 1) % sampled.length];
+    area += p1.x * p2.y - p2.x * p1.y;
+  }
+  return area / 2;
+}
+
+/** Reverse contour winding direction cleanly while preserving curve shapes. */

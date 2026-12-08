@@ -193,3 +193,118 @@ export function computeContourSignedArea(contour: Contour): number {
 }
 
 /** Reverse contour winding direction cleanly while preserving curve shapes. */
+export function reverseContour(contour: Contour): Contour {
+  const reversed = [...contour.points].reverse().map((pt) => ({
+    ...pt,
+    handleIn: pt.handleOut ? { ...pt.handleOut } : null,
+    handleOut: pt.handleIn ? { ...pt.handleIn } : null,
+  }));
+  return {
+    ...contour,
+    points: reversed,
+  };
+}
+
+/** Find nearest point along any contour segment to a query point (in font coordinates). */
+export function findNearestSegmentHit(
+  contours: Contour[],
+  target: Vec2,
+  maxDistance: number
+): {
+  contourIndex: number;
+  segmentIndex: number;
+  t: number;
+  point: Vec2;
+  distance: number;
+} | null {
+  let best: {
+    contourIndex: number;
+    segmentIndex: number;
+    t: number;
+    point: Vec2;
+    distance: number;
+  } | null = null;
+
+  for (let ci = 0; ci < contours.length; ci++) {
+    const contour = contours[ci];
+    const pts = contour.points;
+    if (pts.length < 2) continue;
+    const segCount = contour.closed ? pts.length : pts.length - 1;
+
+    for (let si = 0; si < segCount; si++) {
+      const a = pts[si];
+      const b = pts[(si + 1) % pts.length];
+      const { isCurve, p0, p1, p2, p3 } = getSegmentCubics(a, b);
+      const samples = isCurve ? 32 : 16;
+
+      for (let k = 1; k < samples; k++) {
+        const t = k / samples;
+        const pt = isCurve
+          ? evalCubicBezier(p0, p1, p2, p3, t)
+          : { x: p0.x + (p3.x - p0.x) * t, y: p0.y + (p3.y - p0.y) * t };
+        const d = Math.hypot(pt.x - target.x, pt.y - target.y);
+        if (d <= maxDistance && (!best || d < best.distance)) {
+          best = { contourIndex: ci, segmentIndex: si, t, point: pt, distance: d };
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/** Split a contour segment at parameter t, inserting a new anchor point cleanly. */
+export function insertPointOnContourSegment(
+  contour: Contour,
+  segmentIndex: number,
+  t: number
+): { contour: Contour; insertedPointId: string } {
+  const pts: BezierPoint[] = contour.points.map((p) => ({
+    ...p,
+    handleIn: p.handleIn ? { ...p.handleIn } : null,
+    handleOut: p.handleOut ? { ...p.handleOut } : null,
+  }));
+  const nextIndex = (segmentIndex + 1) % pts.length;
+  const a = pts[segmentIndex];
+  const b = pts[nextIndex];
+  const { isCurve, p0, p1, p2, p3 } = getSegmentCubics(a, b);
+  const newId = createId('pt');
+
+  let newPt: BezierPoint;
+  if (isCurve) {
+    const { left, right, point } = splitCubicBezier(p0, p1, p2, p3, t);
+    a.handleOut = { x: Math.round(left[1].x - a.x), y: Math.round(left[1].y - a.y) };
+    b.handleIn = { x: Math.round(right[2].x - b.x), y: Math.round(right[2].y - b.y) };
+    const px = Math.round(point.x);
+    const py = Math.round(point.y);
+    newPt = {
+      id: newId,
+      x: px,
+      y: py,
+      type: 'smooth',
+      handleIn: { x: Math.round(left[2].x - px), y: Math.round(left[2].y - py) },
+      handleOut: { x: Math.round(right[1].x - px), y: Math.round(right[1].y - py) },
+    };
+  } else {
+    const px = Math.round(p0.x + (p3.x - p0.x) * t);
+    const py = Math.round(p0.y + (p3.y - p0.y) * t);
+    newPt = {
+      id: newId,
+      x: px,
+      y: py,
+      type: 'corner',
+      handleIn: null,
+      handleOut: null,
+    };
+  }
+
+  pts.splice(segmentIndex + 1, 0, newPt);
+  return {
+    contour: { ...contour, points: pts },
+    insertedPointId: newId,
+  };
+}
+
+/** Parse standard SVG path `d` attribute into font-space Contours.
+ * Supports M/m, L/l, H/h, V/v, C/c, S/s, Q/q, T/t, Z/z.
+ * If `flipYHeight` is specified, converts SVG Y-down into Font Y-up (`fontY = flipYHeight - svgY`).
+ */

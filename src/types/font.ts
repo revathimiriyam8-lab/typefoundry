@@ -86,3 +86,93 @@ export interface PairingPreset {
   sampleBody: string;
 }
 
+export interface ProjectVersion {
+  id: string;
+  version: string;
+  note: string;
+  timestamp: string;
+  glyphCount: number;
+}
+
+export interface FontProject {
+  id: string;
+  name: string;
+  slug: string;
+  designer: string;
+  foundry: string;
+  license: string;
+  description: string;
+  version: string;
+  classification: 'Sans-Serif' | 'Serif' | 'Display' | 'Monospace' | 'Experimental';
+  createdAt: string;
+  updatedAt: string;
+  metrics: FontMetrics;
+  activeStyleId: string;
+  styles: FontStyleVariant[];
+  axes: VariableAxis[];
+  pairingPresets: PairingPreset[];
+  versions: ProjectVersion[];
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  slug: string;
+  designer: string;
+  foundry: string;
+  version: string;
+  classification: FontProject['classification'];
+  updatedAt: string;
+  styleCount: number;
+  glyphCount: number;
+  kerningCount: number;
+  previewChars: string[];
+  sampleGlyphs: Record<string, { contours: Contour[]; advanceWidth: number }>;
+  metrics: FontMetrics;
+}
+
+export interface ValidationIssue {
+  id: string;
+  severity: 'error' | 'warning' | 'info';
+  category: 'outlines' | 'coverage' | 'metadata' | 'metrics' | 'export';
+  title: string;
+  detail: string;
+  glyphUnicode?: number;
+  glyphChar?: string;
+}
+
+export interface ValidationReport {
+  valid: boolean;
+  checkedAt: string;
+  compiledBytes: number;
+  parsedGlyphCount: number;
+  tableTags: string[];
+  summary: {
+    errors: number;
+    warnings: number;
+    info: number;
+  };
+  issues: ValidationIssue[];
+}
+
+export type StudioModule =
+  | 'dashboard'
+  | 'projects'
+  | 'glyph-editor'
+  | 'character-map'
+  | 'family-manager'
+  | 'spacing-kerning'
+  | 'typography-preview'
+  | 'metrics-editor'
+  | 'variable-studio'
+  | 'pairing-lab'
+  | 'specimen-generator'
+  | 'import-export'
+  | 'validation'
+  | 'documentation';
+
+export interface BackupEntry {
+  filename: string;
+  timestamp: string;
+  sizeBytes: number;
+}

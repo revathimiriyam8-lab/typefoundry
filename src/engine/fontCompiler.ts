@@ -355,3 +355,81 @@ export function sfntToWoff(
 }
 
 /** Unpack a WOFF 1.0 buffer back to SFNT (TTF/OTF) if needed before opentype.parse(). */
+export function woffToSfnt(
+  woffBytes: Uint8Array,
+  inflateFn?: (data: Uint8Array) => Uint8Array
+): Uint8Array {
+  const view = new DataView(woffBytes.buffer, woffBytes.byteOffset, woffBytes.byteLength);
+  if (view.getUint32(0, false) !== 0x774f4646) {
+    return woffBytes; // already SFNT
+  }
+  const flavor = view.getUint32(4, false);
+  const numTables = view.getUint16(12, false);
+  const totalSfntSize = view.getUint32(16, false);
+
+  const out = new Uint8Array(totalSfntSize);
+  const outView = new DataView(out.buffer);
+
+  // Write SFNT offset table
+  outView.setUint32(0, flavor, false);
+  outView.setUint16(4, numTables, false);
+  let searchRange = 16;
+  let entrySelector = 0;
+  while (searchRange * 2 <= numTables * 16) {
+    searchRange *= 2;
+    entrySelector += 1;
+  }
+  outView.setUint16(6, searchRange, false);
+  outView.setUint16(8, entrySelector, false);
+  outView.setUint16(10, numTables * 16 - searchRange, false);
+
+  let sfntDataOffset = 12 + numTables * 16;
+  for (let i = 0; i < numTables; i++) {
+    const dirPos = 44 + i * 20;
+    const tag = view.getUint32(dirPos, false);
+    const offset = view.getUint32(dirPos + 4, false);
+    const compLength = view.getUint32(dirPos + 8, false);
+    const origLength = view.getUint32(dirPos + 12, false);
+    const checksum = view.getUint32(dirPos + 16, false);
+
+    const slice = woffBytes.subarray(offset, offset + compLength);
+    let raw: Uint8Array;
+    if (compLength < origLength) {
+      if (!inflateFn) {
+        throw new Error('WOFF decompression requires an inflate function.');
+      }
+      raw = inflateFn(slice);
+    } else {
+      raw = slice;
+    }
+
+    const outDirPos = 12 + i * 16;
+    outView.setUint32(outDirPos, tag, false);
+    outView.setUint32(outDirPos + 4, checksum, false);
+    outView.setUint32(outDirPos + 8, sfntDataOffset, false);
+    outView.setUint32(outDirPos + 12, origLength, false);
+
+    out.set(raw, sfntDataOffset);
+    sfntDataOffset += (origLength + 3) & ~3;
+  }
+
+  return out;
+}
+
+/** Compile a style to binary Uint8Array in 'otf', 'ttf', or 'woff' format. */
+export function compileStyleToBinary(
+  project: FontProject,
+  style: FontStyleVariant,
+  format: 'otf' | 'ttf' | 'woff',
+  deflateFn?: (data: Uint8Array) => Uint8Array
+): Uint8Array {
+  const font = compileStyleToOpentypeFont(project, style);
+  const sfntArrayBuffer = font.toArrayBuffer();
+  const sfntBytes = new Uint8Array(sfntArrayBuffer);
+  if (format === 'woff') {
+    return sfntToWoff(sfntBytes, deflateFn);
+  }
+  return sfntBytes;
+}
+
+/** Parse a binary TTF/OTF/WOFF font file into an editable TypeFoundry FontProject. */

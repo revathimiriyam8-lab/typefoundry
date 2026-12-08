@@ -1,0 +1,89 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ivory: #FAF7F2;
+  --color-lavender: #EAE4F5;
+  --color-plum: #47334F;
+  --color-rose: #D9A9B5;
+  --color-charcoal: #29252D;
+}
+
+@layer base {
+  :root {
+    --tf-bg: #FAF7F2;
+    --tf-surface: #FFFFFF;
+    --tf-surface-muted: #F3EFE8;
+    --tf-lavender: #EAE4F5;
+    --tf-plum: #47334F;
+    --tf-rose: #D9A9B5;
+    --tf-ink: #29252D;
+    --tf-ink-muted: #655E6B;
+    --tf-border: #E5DFD6;
+    --tf-canvas-grid: rgba(71, 51, 79, 0.08);
+    --tf-canvas-grid-major: rgba(71, 51, 79, 0.16);
+  }
+
+  .dark {
+    --tf-bg: #19161D;
+    --tf-surface: #221E27;
+    --tf-surface-muted: #2B2632;
+    --tf-lavender: #362C42;
+    --tf-plum: #D6C3E6;
+    --tf-rose: #D9A9B5;
+    --tf-ink: #F4EFE8;
+    --tf-ink-muted: #ABA2B3;
+    --tf-border: #36303E;
+    --tf-canvas-grid: rgba(234, 228, 245, 0.07);
+    --tf-canvas-grid-major: rgba(234, 228, 245, 0.14);
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--tf-bg);
+    color: var(--tf-ink);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for studio panels */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(71, 51, 79, 0.22);
+  border-radius: 4px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(234, 228, 245, 0.22);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #29252D !important;
+  }
+}

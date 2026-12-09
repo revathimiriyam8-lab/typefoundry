@@ -106,3 +106,112 @@ export const Documentation: React.FC = () => {
                 OpenType CFF (.otf) outlines define curves with four points: two on-curve anchors (P₀, P₃) and two off-curve control handles (P₁, P₂). Drag the four nodes below and move the parameter <span className="font-mono">t</span> slider to see exact de Casteljau subdivision — the same algorithm TypeFoundry uses when you split a segment with the Add Node tool.
               </p>
 
+              <div className="p-5 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] space-y-4">
+                <svg
+                  ref={svgRef}
+                  viewBox="0 0 560 300"
+                  onPointerMove={handleSvgPointerMove}
+                  onPointerUp={() => {
+                    draggingIdx.current = null;
+                  }}
+                  onPointerLeave={() => {
+                    draggingIdx.current = null;
+                  }}
+                  className="w-full h-64 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E] touch-none select-none"
+                >
+                  {/* Control Polygon */}
+                  <polyline
+                    points={pts.map((p) => `${p.x},${p.y}`).join(' ')}
+                    fill="none"
+                    stroke="#D9A9B5"
+                    strokeWidth={1.5}
+                    strokeDasharray="4 4"
+                  />
+                  {/* de Casteljau Intermediate Segment */}
+                  <line
+                    x1={split.left[2].x}
+                    y1={split.left[2].y}
+                    x2={split.right[1].x}
+                    y2={split.right[1].y}
+                    stroke="#47334F"
+                    strokeOpacity={0.45}
+                    strokeWidth={1.5}
+                  />
+                  {/* Main Cubic Curve */}
+                  <path
+                    d={`M ${pts[0].x} ${pts[0].y} C ${pts[1].x} ${pts[1].y} ${pts[2].x} ${pts[2].y} ${pts[3].x} ${pts[3].y}`}
+                    fill="none"
+                    stroke="#47334F"
+                    strokeWidth={3}
+                  />
+                  {/* Evaluated point B(t) */}
+                  <circle cx={evalPt.x} cy={evalPt.y} r={6} fill="#D9A9B5" stroke="#47334F" strokeWidth={2} />
+
+                  {/* Draggable Control Points */}
+                  {pts.map((p, idx) => (
+                    <g
+                      key={idx}
+                      className="cursor-move"
+                      onPointerDown={() => {
+                        draggingIdx.current = idx;
+                      }}
+                    >
+                      <circle
+                        cx={p.x}
+                        cy={p.y}
+                        r={idx === 0 || idx === 3 ? 7 : 6}
+                        fill={idx === 0 || idx === 3 ? '#47334F' : '#FFFFFF'}
+                        stroke="#47334F"
+                        strokeWidth={2}
+                      />
+                      <text
+                        x={p.x + 10}
+                        y={p.y - 8}
+                        fontSize={11}
+                        fill="#47334F"
+                        fontFamily="JetBrains Mono, monospace"
+                      >
+                        P{idx} ({p.x},{p.y})
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+
+                <div className="flex items-center justify-between gap-4 text-xs">
+                  <label className="flex items-center gap-3 flex-1">
+                    <span className="font-mono whitespace-nowrap">t = {tParam.toFixed(2)}</span>
+                    <input
+                      type="range"
+                      min={0.05}
+                      max={0.95}
+                      step={0.01}
+                      value={tParam}
+                      onChange={(e) => setTParam(Number(e.target.value))}
+                      className="flex-1 accent-[#47334F]"
+                    />
+                  </label>
+                  <span className="font-mono tabular-nums text-[#655E6B] dark:text-[#ABA2B3]">
+                    B(t) = ({Math.round(evalPt.x)}, {Math.round(evalPt.y)})
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
+
+          {topic === 'anatomy' && (
+            <>
+              <h1 className="font-display text-3xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+                Glyph Anatomy & Contour Winding
+              </h1>
+              <p className="text-sm text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed">
+                Select any anatomical region below to inspect how structural strokes, counters, and contour winding rules interact in production fonts.
+              </p>
+
+              <div className="flex flex-wrap gap-2">
+                {(['stem', 'bowl', 'counter', 'terminal', 'ascender'] as const).map((part) => (
+                  <button
+                    key={part}
+                    type="button"
+                    onClick={() => setSelectedPart(part)}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-medium capitalize ${
+                      selectedPart === part

@@ -782,3 +782,265 @@ export function createStarterProjects(): FontProject[] {
     {
       id: 'aurelia-italic',
       name: 'Italic',
+      weightClass: 400,
+      widthClass: 5,
+      italic: true,
+      italicAngle: -11,
+      glyphs: sansItalicGlyphs,
+      kerning: makeKerningPairs(),
+    },
+  ];
+
+  // Project 2: Vesper Serif (Regular + Italic)
+  const serifRegularGlyphs = buildSansGlyphSet(true);
+  const serifItalicGlyphs = deriveStyleGlyphs(serifRegularGlyphs, { slantDeg: 12, scaleX: 0.97 });
+
+  const vesperStyles: FontStyleVariant[] = [
+    {
+      id: 'vesper-regular',
+      name: 'Regular',
+      weightClass: 400,
+      widthClass: 5,
+      italic: false,
+      italicAngle: 0,
+      glyphs: serifRegularGlyphs,
+      kerning: makeKerningPairs(),
+    },
+    {
+      id: 'vesper-italic',
+      name: 'Italic',
+      weightClass: 400,
+      widthClass: 5,
+      italic: true,
+      italicAngle: -12,
+      glyphs: serifItalicGlyphs,
+      kerning: makeKerningPairs(),
+    },
+  ];
+
+  const aurelia: FontProject = {
+    id: 'aurelia-sans',
+    name: 'Aurelia Sans',
+    slug: 'aurelia-sans',
+    designer: 'Clara Lindqvist',
+    foundry: 'TypeFoundry Atelier',
+    license: 'SIL Open Font License 1.1',
+    description:
+      'A crisp neo-geometric grotesque engineered for editorial headlines, signage, and clean UI typography.',
+    version: '1.200',
+    classification: 'Sans-Serif',
+    createdAt: now,
+    updatedAt: now,
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 800,
+      descender: -200,
+      capHeight: 700,
+      xHeight: 500,
+      lineGap: 90,
+      underlinePosition: -110,
+      underlineThickness: 54,
+    },
+    activeStyleId: 'aurelia-regular',
+    styles: aureliaStyles,
+    axes: [
+      { tag: 'wght', name: 'Weight', min: 200, defaultValue: 400, max: 800 },
+      { tag: 'wdth', name: 'Width', min: 80, defaultValue: 100, max: 125 },
+      { tag: 'slnt', name: 'Slant', min: -15, defaultValue: 0, max: 0 },
+    ],
+    pairingPresets: [
+      {
+        id: 'preset-editorial',
+        name: 'Editorial Broadsheet',
+        headingProjectId: 'vesper-serif',
+        headingStyleId: 'vesper-regular',
+        bodyProjectId: 'aurelia-sans',
+        bodyStyleId: 'aurelia-regular',
+        headingSize: 54,
+        bodySize: 18,
+        lineHeight: 1.55,
+        letterSpacing: 0.01,
+        sampleHeadline: 'Crafted Geometry in Motion',
+        sampleSubhead: 'Balancing optical contrast, rhythm, and counterspace across print and screen.',
+        sampleBody:
+          'Typography succeeds when every curve serves legibility. Adjust kerning pairs, refine Bézier tension, and validate metrics before exporting OpenType binaries.',
+      },
+      {
+        id: 'preset-monograph',
+        name: 'Studio Monograph',
+        headingProjectId: 'aurelia-sans',
+        headingStyleId: 'aurelia-bold',
+        bodyProjectId: 'aurelia-sans',
+        bodyStyleId: 'aurelia-regular',
+        headingSize: 48,
+        bodySize: 17,
+        lineHeight: 1.6,
+        letterSpacing: 0,
+        sampleHeadline: 'AVATAR & TYPOGRAPHY 2026',
+        sampleSubhead: 'Geometric proportions with calibrated kerning pairs.',
+        sampleBody:
+          'From hairline crossbars to open counters, disciplined side bearings let words flow cleanly at any optical size.',
+      },
+    ],
+    versions: [
+      {
+        id: 'ver-100',
+        version: '1.000',
+        note: 'Initial Latin uppercase, lowercase, numerals, and core punctuation.',
+        timestamp: now,
+        glyphCount: Object.keys(sansRegularGlyphs).length,
+      },
+      {
+        id: 'ver-120',
+        version: '1.200',
+        note: 'Added Bold and Italic styles plus 34 optical kerning pairs.',
+        timestamp: now,
+        glyphCount: Object.keys(sansRegularGlyphs).length,
+      },
+    ],
+  };
+
+  const vesper: FontProject = {
+    id: 'vesper-serif',
+    name: 'Vesper Serif',
+    slug: 'vesper-serif',
+    designer: 'Henrik Solberg',
+    foundry: 'TypeFoundry Atelier',
+    license: 'SIL Open Font License 1.1',
+    description:
+      'High-contrast editorial serif with sculpted slab terminals designed for book typography and specimen posters.',
+    version: '1.050',
+    classification: 'Serif',
+    createdAt: now,
+    updatedAt: now,
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 800,
+      descender: -200,
+      capHeight: 700,
+      xHeight: 500,
+      lineGap: 100,
+      underlinePosition: -120,
+      underlineThickness: 46,
+    },
+    activeStyleId: 'vesper-regular',
+    styles: vesperStyles,
+    axes: [
+      { tag: 'wght', name: 'Weight', min: 300, defaultValue: 400, max: 700 },
+      { tag: 'wdth', name: 'Width', min: 85, defaultValue: 100, max: 115 },
+      { tag: 'slnt', name: 'Slant', min: -14, defaultValue: 0, max: 0 },
+    ],
+    pairingPresets: [],
+    versions: [
+      {
+        id: 'ver-v105',
+        version: '1.050',
+        note: 'Complete editorial serif character set with Regular and Italic styles.',
+        timestamp: now,
+        glyphCount: Object.keys(serifRegularGlyphs).length,
+      },
+    ],
+  };
+
+  return [aurelia, vesper];
+}
+
+export function createBlankProject(params: {
+  name: string;
+  designer: string;
+  foundry: string;
+  classification: FontProject['classification'];
+  unitsPerEm?: number;
+  seedTemplate?: 'minimal' | 'sans' | 'serif';
+}): FontProject {
+  const now = new Date().toISOString();
+  const slug =
+    params.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'untitled-typeface';
+  const id = `${slug}-${Date.now().toString(36)}`;
+  const upm = params.unitsPerEm || 1000;
+  const scale = upm / 1000;
+
+  let glyphs: Record<string, GlyphData> = {};
+  if (params.seedTemplate === 'sans') {
+    glyphs = buildSansGlyphSet(false);
+  } else if (params.seedTemplate === 'serif') {
+    glyphs = buildSansGlyphSet(true);
+  } else {
+    // Minimal starter: Space + A, H, O, n, o so user starts immediately with guides & reference stems
+    const full = buildSansGlyphSet(false);
+    for (const ch of [' ', 'A', 'H', 'O', 'n', 'o']) {
+      const code = String(ch.codePointAt(0)!);
+      if (full[code]) glyphs[code] = full[code];
+    }
+  }
+
+  // Scale starter outlines if UPM !== 1000
+  if (Math.abs(scale - 1) > 0.001) {
+    for (const key of Object.keys(glyphs)) {
+      const g = glyphs[key];
+      glyphs[key] = {
+        ...g,
+        advanceWidth: Math.round(g.advanceWidth * scale),
+        leftSideBearing: Math.round(g.leftSideBearing * scale),
+        rightSideBearing: Math.round(g.rightSideBearing * scale),
+        contours: transformContours(g.contours, { scaleX: scale, scaleY: scale }),
+      };
+    }
+  }
+
+  const styleId = createId('style');
+  return {
+    id,
+    name: params.name.trim() || 'Untitled Typeface',
+    slug,
+    designer: params.designer.trim() || 'Studio Designer',
+    foundry: params.foundry.trim() || 'TypeFoundry Atelier',
+    license: 'SIL Open Font License 1.1',
+    description: 'Custom typeface created in TypeFoundry Studio.',
+    version: '0.100',
+    classification: params.classification,
+    createdAt: now,
+    updatedAt: now,
+    metrics: {
+      unitsPerEm: upm,
+      ascender: Math.round(800 * scale),
+      descender: Math.round(-200 * scale),
+      capHeight: Math.round(700 * scale),
+      xHeight: Math.round(500 * scale),
+      lineGap: Math.round(90 * scale),
+      underlinePosition: Math.round(-110 * scale),
+      underlineThickness: Math.round(50 * scale),
+    },
+    activeStyleId: styleId,
+    styles: [
+      {
+        id: styleId,
+        name: 'Regular',
+        weightClass: 400,
+        widthClass: 5,
+        italic: false,
+        italicAngle: 0,
+        glyphs,
+        kerning: params.seedTemplate === 'minimal' ? [] : makeKerningPairs(),
+      },
+    ],
+    axes: [
+      { tag: 'wght', name: 'Weight', min: 100, defaultValue: 400, max: 900 },
+      { tag: 'wdth', name: 'Width', min: 75, defaultValue: 100, max: 125 },
+      { tag: 'slnt', name: 'Slant', min: -16, defaultValue: 0, max: 0 },
+    ],
+    pairingPresets: [],
+    versions: [
+      {
+        id: createId('ver'),
+        version: '0.100',
+        note: 'Project created.',
+        timestamp: now,
+        glyphCount: Object.keys(glyphs).length,
+      },
+    ],
+  };
+}

@@ -215,3 +215,111 @@ export const Documentation: React.FC = () => {
                     onClick={() => setSelectedPart(part)}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-medium capitalize ${
                       selectedPart === part
+                        ? 'bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D]'
+                        : 'bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]'
+                    }`}
+                  >
+                    {part}
+                  </button>
+                ))}
+              </div>
+
+              <div className="p-6 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] space-y-3">
+                <h2 className="font-display text-xl font-semibold text-[#47334F] dark:text-[#D9A9B5]">
+                  {anatomyNotes[selectedPart].title}
+                </h2>
+                <p className="text-sm text-[#29252D] dark:text-[#F4EFE8] leading-relaxed">
+                  {anatomyNotes[selectedPart].body}
+                </p>
+              </div>
+            </>
+          )}
+
+          {topic === 'metrics' && (
+            <>
+              <h1 className="font-display text-3xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+                Font Metrics & Units Per Em (UPM)
+              </h1>
+              <p className="text-sm text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed">
+                Every glyph is drawn inside an abstract coordinate grid defined by <strong>Units Per Em</strong> (typically 1000 for OpenType CFF or 2048 for TrueType). The horizontal baseline sits at <span className="font-mono">y = 0</span>. Positive coordinates extend upward toward the x-height, cap height, and ascender; negative coordinates extend downward to the descender.
+              </p>
+              <div className="p-5 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] font-mono text-xs space-y-2 tabular-nums">
+                <div>Ascender  = +800 u (top of tall lowercase stems & accents)</div>
+                <div>CapHeight = +700 u (flat uppercase height such as H, I, E)</div>
+                <div>x-Height  = +500 u (flat lowercase height such as x, n, v)</div>
+                <div>Baseline  =    0 u (primary reading alignment line)</div>
+                <div>Descender = -200 u (bottom of g, j, p, q, y)</div>
+              </div>
+            </>
+          )}
+
+          {topic === 'kerning' && (
+            <>
+              <h1 className="font-display text-3xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+                Optical Spacing & Kerning Pairs
+              </h1>
+              <p className="text-sm text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed">
+                Good spacing begins with balanced Left and Right Side Bearings (LSB/RSB) on every individual glyph — straight vertical stems like <span className="font-mono">H</span> and <span className="font-mono">n</span> require more bearing than round bowls like <span className="font-mono">O</span> and <span className="font-mono">o</span>. Only after individual bearings harmonize should you apply kerning exceptions to diagonal or overhanging pairs such as <span className="font-mono">AV, To, Wa, Yo, LT</span>.
+              </p>
+            </>
+          )}
+
+          {topic === 'unicode' && (
+            <>
+              <h1 className="font-display text-3xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+                Unicode Codepoints & OpenType cmap
+              </h1>
+              <p className="text-sm text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed">
+                Fonts separate visual shapes (glyphs) from text characters (Unicode codepoints) through the <span className="font-mono">cmap</span> table. Basic Latin occupies <span className="font-mono">U+0020</span> (space) through <span className="font-mono">U+007E</span> (~), while Latin-1 Supplement (<span className="font-mono">U+00C0–U+00FF</span>) provides Western European accented characters. Glyph index 0 is always reserved for <span className="font-mono">.notdef</span>.
+              </p>
+            </>
+          )}
+
+          {topic === 'formats' && (
+            <>
+              <h1 className="font-display text-3xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+                Font File Formats Compared
+              </h1>
+              <div className="space-y-3 text-xs">
+                {[
+                  {
+                    name: 'OTF (OpenType CFF)',
+                    desc: 'Uses cubic Bézier curves natively (matching the Glyph Editor), standard 1000 UPM grid, full OpenType layout & kerning support.',
+                  },
+                  {
+                    name: 'TTF (TrueType / SFNT)',
+                    desc: 'Universal desktop & mobile binary container with SFNT table directory (head, hhea, maxp, OS/2, cmap, hmtx, name, post, kern).',
+                  },
+                  {
+                    name: 'WOFF (Web Open Font Format)',
+                    desc: 'W3C webfont container wrapping SFNT tables with zlib compression for fast browser delivery.',
+                  },
+                  {
+                    name: 'UFO (Unified Font Object)',
+                    desc: 'Open, human-readable directory/JSON/XML source interchange format favored by independent type foundries for version control.',
+                  },
+                ].map((f) => (
+                  <div key={f.name} className="p-4 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]">
+                    <div className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8]">{f.name}</div>
+                    <p className="mt-1 text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed">{f.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {topic === 'typography' && (
+            <>
+              <h1 className="font-display text-3xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+                Typography Craft & Optical Overshoot
+              </h1>
+              <p className="text-sm text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed">
+                Mathematically identical heights do not appear equal to the human eye. Round bowls (<span className="font-mono">O, C, G, S, o, e</span>) and pointed apexes (<span className="font-mono">A, V, W</span>) must overshoot the baseline and cap/x-height by 10–15 font units so lines of text feel optically level. Horizontal crossbars are also drawn slightly thinner than vertical stems so letters do not appear top-heavy.
+              </p>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

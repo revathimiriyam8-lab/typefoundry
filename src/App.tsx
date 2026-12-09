@@ -334,3 +334,170 @@ export default function App() {
     (metrics: FontMetrics) => {
       if (!activeProject) return;
       mutateActiveProject({ ...activeProject, metrics });
+    },
+    [activeProject, mutateActiveProject]
+  );
+
+  const handleSelectStyle = useCallback(
+    (styleId: string) => {
+      if (!activeProject) return;
+      setActiveProject({ ...activeProject, activeStyleId: styleId });
+    },
+    [activeProject]
+  );
+
+  const handleCreateProject = async (payload: {
+    name: string;
+    designer: string;
+    foundry: string;
+    classification: FontProject['classification'];
+    unitsPerEm: number;
+    seedTemplate: 'minimal' | 'sans' | 'serif';
+  }) => {
+    const created = await createProject({ mode: 'new', ...payload });
+    await refreshProjectList();
+    setActiveProject(created);
+    setHasUnsavedChanges(false);
+    setSelectedUnicode(65);
+    setActiveModule('glyph-editor');
+    setViewMode('studio');
+  };
+
+  if (viewMode === 'landing') {
+    return (
+      <>
+        <LandingPage
+          projects={projects}
+          activeProject={activeProject}
+          liveFontFamily={liveFontFamily}
+          storageRoot={storageRoot}
+          theme={theme}
+          currentUser={currentUser}
+          onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+          onRequireLogin={openLoginPrompt}
+          onLogout={handleLogout}
+          onEnterStudio={(mod) => {
+            if (mod) setActiveModule(mod);
+            setViewMode('studio');
+          }}
+          onOpenProject={async (id, targetMod) => {
+            try {
+              await openProjectById(id, targetMod);
+              if (targetMod) setViewMode('studio');
+            } catch (err) {
+              setError(err instanceof Error ? err.message : 'Failed to open typeface project.');
+            }
+          }}
+          onCreateProject={handleCreateProject}
+        />
+        <AuthModal
+          open={authModalOpen}
+          reason={authModalReason}
+          onClose={() => {
+            setAuthModalOpen(false);
+            pendingAuthActionRef.current = null;
+          }}
+          onAuthenticated={handleAuthenticated}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="h-screen w-full flex flex-col overflow-hidden bg-[#FAF7F2] dark:bg-[#19161D] text-[#29252D] dark:text-[#F4EFE8]">
+      <TopBar
+        activeModule={activeModule}
+        onSelectModule={setActiveModule}
+        onReturnToLanding={() => setViewMode('landing')}
+        hasUnsavedChanges={hasUnsavedChanges}
+        saving={saving}
+        onSaveProject={handleSaveProject}
+      />
+
+      {/* Error & Browser Draft Recovery Banners */}
+      {error && (
+        <div className="no-print shrink-0 px-6 py-2 bg-red-50 dark:bg-red-950/40 border-b border-red-200 dark:border-red-900 flex items-center justify-between text-xs text-red-700 dark:text-red-300">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError(null)} className="font-medium underline">
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {recoverableDraft && (
+        <div className="no-print shrink-0 px-6 py-2 bg-[#EAE4F5] dark:bg-[#362C42] border-b border-[#47334F]/20 flex items-center justify-between text-xs text-[#47334F] dark:text-[#F4EFE8]">
+          <span>
+            Recovered unsaved browser draft for <strong>{recoverableDraft.name}</strong> from{' '}
+            {new Date(recoverableDraft.updatedAt).toLocaleTimeString()}.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveProject(recoverableDraft);
+                setHasUnsavedChanges(true);
+                setRecoverableDraft(null);
+              }}
+              className="px-3 py-1 rounded bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D] font-medium"
+            >
+              Restore Draft
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  localStorage.removeItem(`${DRAFT_PREFIX}${recoverableDraft.id}`);
+                } catch {
+                  // ignore
+                }
+                setRecoverableDraft(null);
+              }}
+              className="px-2.5 py-1 rounded hover:bg-black/5 dark:hover:bg-white/10"
+            >
+              Discard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Studio Body */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        <Sidebar
+          activeModule={activeModule}
+          onSelectModule={setActiveModule}
+          onReturnToLanding={() => setViewMode('landing')}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+          projects={projects}
+          activeProject={activeProject}
+          onSwitchProject={(id) => openProjectById(id)}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          width={sidebarWidth}
+        />
+
+        {/* Resizable Sidebar Handle */}
+        {!sidebarCollapsed && (
+          <div
+            onPointerDown={() => {
+              resizingSidebarRef.current = true;
+            }}
+            title="Drag to resize sidebar"
+            className="no-print w-1 cursor-col-resize bg-transparent hover:bg-[#D9A9B5]/60 transition-colors shrink-0"
+          />
+        )}
+
+        {/* Active Module Viewport */}
+        <main className="flex-1 min-w-0 min-h-0 overflow-hidden">
+          {loading || !activeProject || !activeStyle ? (
+            <div className="h-full flex items-center justify-center text-sm text-[#655E6B] dark:text-[#ABA2B3]">
+              Loading TypeFoundry Studio…
+            </div>
+          ) : (
+            <>
+              {activeModule === 'dashboard' && (
+                <Dashboard
+                  projects={projects}
+                  activeProject={activeProject}

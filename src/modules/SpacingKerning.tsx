@@ -301,3 +301,154 @@ export const SpacingKerning: React.FC<SpacingKerningProps> = ({
                     value={activeBBox && activeBBox.width > 0 ? activeGlyph.advanceWidth - activeBBox.xMax : 0}
                     onChange={(e) => handleAdjustRSB(Number(e.target.value))}
                     className="w-full px-2.5 py-2 font-mono tabular-nums rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+                  />
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 text-[#655E6B] dark:text-[#ABA2B3]">
+                This character is not yet defined in the current style.
+              </p>
+            )}
+          </div>
+
+          <hr className="border-[#E5DFD6] dark:border-[#36303E]" />
+
+          {/* Active Pair Kerning Slider */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8]">
+                Active Pair Kerning
+                {activeItem && nextItem ? ` · “${activeItem.char}${nextItem.char}”` : ''}
+              </h3>
+              <span className="font-mono tabular-nums text-sm font-semibold text-[#47334F] dark:text-[#D9A9B5]">
+                {activePair ? (activePair.value > 0 ? `+${activePair.value}` : activePair.value) : 0} u
+              </span>
+            </div>
+            {activeItem && nextItem ? (
+              <div className="space-y-3">
+                <input
+                  type="range"
+                  min={-200}
+                  max={200}
+                  step={5}
+                  value={activePair?.value ?? 0}
+                  onChange={(e) => setPairValue(activeItem.char, nextItem.char, Number(e.target.value))}
+                  className="w-full accent-[#47334F]"
+                />
+                <div className="flex items-center gap-2">
+                  {[-40, -10, -5, 0, 5, 10, 40].map((delta) => (
+                    <button
+                      key={delta}
+                      type="button"
+                      onClick={() =>
+                        setPairValue(
+                          activeItem.char,
+                          nextItem.char,
+                          delta === 0 ? 0 : (activePair?.value ?? 0) + delta
+                        )
+                      }
+                      className="flex-1 py-1.5 font-mono tabular-nums rounded-md bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E] hover:bg-[#EAE4F5] dark:hover:bg-[#362C42]"
+                    >
+                      {delta === 0 ? 'Reset' : delta > 0 ? `+${delta}` : delta}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-[#655E6B] dark:text-[#ABA2B3]">
+                Select any character with a neighbor to adjust its kerning pair.
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Kerning Pairs Directory */}
+        <section className="p-5 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] flex flex-col text-xs">
+          <h2 className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8] mb-3">
+            Kerning Table ({style.kerning.length} pairs)
+          </h2>
+
+          {/* Add Pair Form */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newLeft || !newRight) return;
+              setPairValue(newLeft[0], newRight[0], newValue);
+            }}
+            className="flex items-center gap-2 mb-3"
+          >
+            <input
+              type="text"
+              maxLength={1}
+              value={newLeft}
+              onChange={(e) => setNewLeft(e.target.value)}
+              aria-label="Left glyph"
+              className="w-12 px-2 py-1.5 text-center font-mono rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            />
+            <input
+              type="text"
+              maxLength={1}
+              value={newRight}
+              onChange={(e) => setNewRight(e.target.value)}
+              aria-label="Right glyph"
+              className="w-12 px-2 py-1.5 text-center font-mono rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            />
+            <input
+              type="number"
+              value={newValue}
+              onChange={(e) => setNewValue(Number(e.target.value))}
+              aria-label="Kerning units"
+              className="w-24 px-2 py-1.5 font-mono tabular-nums rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            />
+            <button
+              type="submit"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D] font-medium whitespace-nowrap"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Set Pair</span>
+            </button>
+          </form>
+
+          <div className="flex-1 max-h-60 overflow-y-auto divide-y divide-[#E5DFD6] dark:divide-[#36303E] border border-[#E5DFD6] dark:border-[#36303E] rounded-lg">
+            {style.kerning.length === 0 ? (
+              <div className="p-4 text-center text-[#655E6B] dark:text-[#ABA2B3]">
+                No kerning pairs defined yet.
+              </div>
+            ) : (
+              style.kerning.map((pair) => (
+                <div
+                  key={pair.id}
+                  onClick={() => {
+                    setSampleText(`${pair.left}${pair.right} ${pair.left}${pair.right}o`);
+                    setSelectedCharIndex(0);
+                  }}
+                  className="px-3 py-2 flex items-center justify-between hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632] cursor-pointer"
+                >
+                  <span className="font-mono font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8]">
+                    {pair.left} {pair.right}
+                  </span>
+                  <div className="flex items-center gap-3" onClick={(e) => e.stopPropagation()}>
+                    <input
+                      type="number"
+                      value={pair.value}
+                      onChange={(e) => setPairValue(pair.left, pair.right, Number(e.target.value))}
+                      className="w-20 px-2 py-1 text-right font-mono tabular-nums rounded bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => onUpdateKerning(style.kerning.filter((k) => k.id !== pair.id))}
+                      className="p-1 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded"
+                      title="Delete kerning pair"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+};

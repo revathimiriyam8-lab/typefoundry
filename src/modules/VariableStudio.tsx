@@ -119,3 +119,125 @@ export const VariableStudio: React.FC<VariableStudioProps> = ({
     const glyphs = deriveStyleGlyphs(style.glyphs, {
       weightOffset,
       scaleX,
+      slantDeg,
+    });
+    const newStyle: FontStyleVariant = {
+      id: createId('style'),
+      name: label,
+      weightClass: Math.min(900, Math.max(100, Math.round(weightVal / 100) * 100)),
+      widthClass: widthVal < 90 ? 3 : widthVal > 110 ? 7 : 5,
+      italic: Math.abs(slantVal) > 0.5,
+      italicAngle: slantVal,
+      glyphs,
+      kerning: style.kerning.map((k) => ({ ...k, id: createId('kern') })),
+    };
+    onUpdateProject({
+      ...project,
+      activeStyleId: newStyle.id,
+      styles: [...project.styles, newStyle],
+    });
+    setInstanceNotice(`Saved "${label}" as an exportable static style variant in Family Manager.`);
+  };
+
+  return (
+    <div className="h-full w-full overflow-y-auto px-4 py-5 space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[#E5DFD6] dark:border-[#36303E]">
+        <div>
+          <p className="text-xs text-[#655E6B] dark:text-[#ABA2B3] mb-1">
+            Parametric Axis Exploration & Static Instance Extraction
+          </p>
+          <h1 className="font-display text-3xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+            Variable Font Studio
+          </h1>
+        </div>
+        <button
+          type="button"
+          onClick={handleFreezeInstanceAsStyle}
+          className="flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D] whitespace-nowrap"
+        >
+          <Layers className="w-3.5 h-3.5" />
+          <span>Save Instance as Static Style</span>
+        </button>
+      </div>
+
+      {/* Honest Scope Disclosure */}
+      <div className="p-4 rounded-xl bg-[#EAE4F5]/65 dark:bg-[#362C42]/70 border border-[#47334F]/15 text-xs text-[#47334F] dark:text-[#F4EFE8] leading-relaxed">
+        <strong>Export Capability Note:</strong> This studio provides real-time parametric outline interpolation across Weight, Width, and Slant axes, stores OpenType variation axis metadata in your project/UFO bundle, and lets you freeze any interpolated point into a real exportable static <span className="font-mono">.otf/.ttf/.woff</span> style. Native binary OpenType <span className="font-mono">fvar/gvar</span> variable font table generation is not performed by the built-in browser/Node compiler.
+      </div>
+
+      {instanceNotice && (
+        <div className="px-4 py-2.5 rounded-lg bg-white dark:bg-[#221E27] border border-[#47334F] text-xs text-[#29252D] dark:text-[#F4EFE8]">
+          {instanceNotice}
+        </div>
+      )}
+
+      {/* Live Parametric Preview Canvas */}
+      <section className="p-6 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <input
+            type="text"
+            value={sampleWord}
+            onChange={(e) => setSampleWord(e.target.value)}
+            className="flex-1 min-w-[240px] px-3 py-2 text-sm rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+          />
+          <div className="text-xs font-mono tabular-nums text-[#655E6B] dark:text-[#ABA2B3]">
+            wght {weightVal} · wdth {widthVal}% · slnt {slantVal}°
+          </div>
+        </div>
+
+        <svg
+          viewBox={`0 0 ${renderedGlyphs.totalWidth} ${renderedGlyphs.viewHeight}`}
+          className="w-full h-44"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          <line
+            x1={20}
+            y1={renderedGlyphs.baselineY}
+            x2={renderedGlyphs.totalWidth - 20}
+            y2={renderedGlyphs.baselineY}
+            stroke="#47334F"
+            strokeOpacity={0.22}
+            strokeWidth={5}
+          />
+          {renderedGlyphs.paths.map((item) => (
+            <path
+              key={item.key}
+              d={item.d}
+              transform={`translate(${item.x}, 0)`}
+              fill="currentColor"
+              className="text-[#29252D] dark:text-[#F4EFE8]"
+            />
+          ))}
+        </svg>
+
+        {/* Interactive Axis Sliders */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-3 border-t border-[#E5DFD6] dark:border-[#36303E] text-xs">
+          <div>
+            <div className="flex justify-between mb-1">
+              <span className="font-medium">Weight (<span className="font-mono">wght</span>)</span>
+              <span className="font-mono tabular-nums">{weightVal}</span>
+            </div>
+            <input
+              type="range"
+              min={wghtAxis.min}
+              max={wghtAxis.max}
+              step={10}
+              value={weightVal}
+              onChange={(e) => setWeightVal(Number(e.target.value))}
+              className="w-full accent-[#47334F]"
+            />
+          </div>
+          <div>
+            <div className="flex justify-between mb-1">
+              <span className="font-medium">Width (<span className="font-mono">wdth</span>)</span>
+              <span className="font-mono tabular-nums">{widthVal}%</span>
+            </div>
+            <input
+              type="range"
+              min={wdthAxis.min}
+              max={wdthAxis.max}
+              step={1}
+              value={widthVal}
+              onChange={(e) => setWidthVal(Number(e.target.value))}
+              className="w-full accent-[#47334F]"
+            />

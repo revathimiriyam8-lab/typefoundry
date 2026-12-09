@@ -256,3 +256,260 @@ export const GlyphEditor: React.FC<GlyphEditorProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+        return;
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selection) {
+        e.preventDefault();
+        handleDeleteSelected();
+        return;
+      }
+      if (e.key === 'Escape' || e.key === 'Enter') {
+        setActivePenContourIdx(null);
+        return;
+      }
+      if (!e.metaKey && !e.ctrlKey && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === 'v') setTool('select');
+        else if (k === 'p') setTool('pen');
+        else if (k === 'a') setTool('add-point');
+        else if (k === 'r') setTool('rect');
+        else if (k === 'o') setTool('ellipse');
+        else if (k === 'h') setTool('pan');
+        else if (selection?.pointId && ['arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(k)) {
+          e.preventDefault();
+          const step = e.shiftKey ? 10 : 1;
+          const dx = k === 'arrowleft' ? -step : k === 'arrowright' ? step : 0;
+          const dy = k === 'arrowup' ? step : k === 'arrowdown' ? -step : 0;
+          const next = cloneContours(glyphRef.current.contours);
+          const pt = next[selection.contourIndex]?.points.find((p) => p.id === selection.pointId);
+          if (pt) {
+            pt.x += dx;
+            pt.y += dy;
+            commitContours(next, true);
+          }
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleUndo, handleRedo, handleDeleteSelected, selection, commitContours]);
+
+  useEffect(() => {
+    const onMove = (e: PointerEvent) => {
+      if (!resizingInspectorRef.current) return;
+      setInspectorWidth(Math.max(250, Math.min(440, window.innerWidth - e.clientX)));
+    };
+    const onUp = () => {
+      resizingInspectorRef.current = false;
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }, []);
+
+  const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
+    e.preventDefault();
+    const el = svgRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const nextZoom = Math.max(0.15, Math.min(2.8, zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+    const fx = (mx - pan.x) / zoom;
+    const fy = (pan.y - my) / zoom;
+    setZoom(nextZoom);
+    setPan({ x: mx - fx * nextZoom, y: my + fy * nextZoom });
+  };
+
+  const handleCanvasPointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.button === 1 || tool === 'pan') {
+      dragRef.current = {
+        kind: 'pan',
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startPanX: pan.x,
+        startPanY: pan.y,
+      };
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      return;
+    }
+    if (e.button !== 0) return;
+
+    const pt = clientToFont(e.clientX, e.clientY, true);
+
+    if (tool === 'add-point') {
+      const hit = findNearestSegmentHit(
+        glyph.contours,
+        clientToFont(e.clientX, e.clientY, false),
+        22 / zoom
+      );
+      if (hit) {
+        const next = cloneContours(glyph.contours);
+        const { contour, insertedPointId } = insertPointOnContourSegment(
+          next[hit.contourIndex],
+          hit.segmentIndex,
+          hit.t
+        );
+        next[hit.contourIndex] = contour;
+        commitContours(next, true);
+        setSelection({ contourIndex: hit.contourIndex, pointId: insertedPointId });
+        setTool('select');
+      }
+      return;
+    }
+
+    if (tool === 'rect' || tool === 'ellipse') {
+      dragRef.current = { kind: 'shape', tool, origin: pt, current: pt, counter: e.shiftKey };
+      setShapePreview({ tool, origin: pt, current: pt });
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      return;
+    }
+
+    if (tool === 'pen') {
+      const next = cloneContours(glyph.contours);
+      if (activePenContourIdx !== null && next[activePenContourIdx]) {
+        const ctr = next[activePenContourIdx];
+        const first = ctr.points[0];
+        if (first && ctr.points.length >= 2 && Math.hypot(first.x - pt.x, first.y - pt.y) <= 18 / zoom) {
+          ctr.closed = true;
+          commitContours(next, true);
+          setActivePenContourIdx(null);
+          setSelection({ contourIndex: activePenContourIdx, pointId: first.id });
+          return;
+        }
+        const newPtId = createId('pt');
+        ctr.points.push({ id: newPtId, x: pt.x, y: pt.y, type: 'corner', handleIn: null, handleOut: null });
+        preDragContoursRef.current = cloneContours(glyph.contours);
+        commitContours(next, false);
+        setSelection({ contourIndex: activePenContourIdx, pointId: newPtId });
+        dragRef.current = { kind: 'pen-drag', contourIndex: activePenContourIdx, pointId: newPtId };
+        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+        return;
+      }
+
+      const newPtId = createId('pt');
+      const newIdx = next.length;
+      next.push({
+        id: createId('ctr'),
+        closed: false,
+        points: [{ id: newPtId, x: pt.x, y: pt.y, type: 'corner', handleIn: null, handleOut: null }],
+      });
+      preDragContoursRef.current = cloneContours(glyph.contours);
+      commitContours(next, false);
+      setActivePenContourIdx(newIdx);
+      setSelection({ contourIndex: newIdx, pointId: newPtId });
+      dragRef.current = { kind: 'pen-drag', contourIndex: newIdx, pointId: newPtId };
+      (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      return;
+    }
+
+    if (tool === 'select') setSelection(null);
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    const rawPt = clientToFont(e.clientX, e.clientY, false);
+    setCursorFont(rawPt);
+
+    if (tool === 'add-point' && !dragRef.current) {
+      setHoverCurveHit(findNearestSegmentHit(glyph.contours, rawPt, 24 / zoom));
+    } else if (hoverCurveHit) {
+      setHoverCurveHit(null);
+    }
+
+    const drag = dragRef.current;
+    if (!drag) return;
+
+    if (drag.kind === 'pan') {
+      setPan({
+        x: drag.startPanX + (e.clientX - drag.startClientX),
+        y: drag.startPanY + (e.clientY - drag.startClientY),
+      });
+      return;
+    }
+
+    const pt = clientToFont(e.clientX, e.clientY, true);
+
+    if (drag.kind === 'shape') {
+      drag.current = pt;
+      setShapePreview({ tool: drag.tool, origin: drag.origin, current: pt });
+      return;
+    }
+
+    if (drag.kind === 'advance') {
+      const dxFont = (e.clientX - drag.startX) / zoom;
+      const step = snapToGrid ? gridStep : 1;
+      const nextAdv = Math.max(80, Math.round((drag.startAdvance + dxFont) / step) * step);
+      const bbox = computeContoursBBox(glyphRef.current.contours);
+      onUpdateGlyph({
+        ...glyphRef.current,
+        advanceWidth: nextAdv,
+        rightSideBearing: glyphRef.current.contours.length > 0 ? Math.max(0, nextAdv - bbox.xMax) : 0,
+      });
+      return;
+    }
+
+    if (drag.kind === 'point') {
+      drag.moved = true;
+      const next = cloneContours(glyphRef.current.contours);
+      const target = next[drag.contourIndex]?.points.find((p) => p.id === drag.pointId);
+      if (target) {
+        target.x = pt.x;
+        target.y = pt.y;
+        commitContours(next, false);
+      }
+      return;
+    }
+
+    if (drag.kind === 'handle') {
+      drag.moved = true;
+      const next = cloneContours(glyphRef.current.contours);
+      const target = next[drag.contourIndex]?.points.find((p) => p.id === drag.pointId);
+      if (target) {
+        const dx = pt.x - target.x;
+        const dy = pt.y - target.y;
+        if (drag.which === 'in') {
+          target.handleIn = { x: dx, y: dy };
+          if (target.type === 'symmetric') {
+            target.handleOut = { x: -dx, y: -dy };
+          } else if (target.type === 'smooth' && target.handleOut) {
+            const lenOut = Math.hypot(target.handleOut.x, target.handleOut.y);
+            const lenIn = Math.hypot(dx, dy) || 1;
+            target.handleOut = { x: Math.round((-dx / lenIn) * lenOut), y: Math.round((-dy / lenIn) * lenOut) };
+          }
+        } else {
+          target.handleOut = { x: dx, y: dy };
+          if (target.type === 'symmetric') {
+            target.handleIn = { x: -dx, y: -dy };
+          } else if (target.type === 'smooth' && target.handleIn) {
+            const lenIn = Math.hypot(target.handleIn.x, target.handleIn.y);
+            const lenOut = Math.hypot(dx, dy) || 1;
+            target.handleIn = { x: Math.round((-dx / lenOut) * lenIn), y: Math.round((-dy / lenOut) * lenIn) };
+          }
+        }
+        commitContours(next, false);
+      }
+      return;
+    }
+
+    if (drag.kind === 'pen-drag') {
+      const next = cloneContours(glyphRef.current.contours);
+      const target = next[drag.contourIndex]?.points.find((p) => p.id === drag.pointId);
+      if (target) {
+        const dx = pt.x - target.x;
+        const dy = pt.y - target.y;
+        if (Math.hypot(dx, dy) > 8) {
+          target.type = 'symmetric';
+          target.handleOut = { x: dx, y: dy };
+          target.handleIn = { x: -dx, y: -dy };
+          commitContours(next, false);
+        }
+      }
+    }
+  };

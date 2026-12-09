@@ -84,3 +84,90 @@ test('SVG path parsing elevates quadratic curves and round-trips cleanly', () =>
 });
 
 test('Unicode naming and hex formatting follow OpenType conventions', () => {
+  assert.equal(getGlyphNameForUnicode(65), 'A');
+  assert.equal(getGlyphNameForUnicode(32), 'space');
+  assert.equal(getGlyphNameForUnicode(38), 'ampersand');
+  assert.equal(formatUnicodeHex(65), 'U+0041');
+  assert.equal(formatUnicodeHex(0x20ac), 'U+20AC');
+});
+
+test('Real OTF, TTF, and compressed WOFF compilation pass round-trip binary parsing', () => {
+  const [aurelia] = createStarterProjects();
+  const regular = aurelia.styles[0];
+
+  // Compile OTF binary
+  const otfBytes = compileStyleToBinary(aurelia, regular, 'otf');
+  assert.ok(otfBytes.byteLength > 4000, 'OTF binary should contain full glyph outlines');
+
+  // Verify via real opentype.parse
+  const parsedOtf = opentype.parse(
+    otfBytes.buffer.slice(otfBytes.byteOffset, otfBytes.byteOffset + otfBytes.byteLength)
+  );
+  const namesObj = parsedOtf.names as unknown as Record<string, Record<string, Record<string, string>>>;
+  const parsedFamily =
+    namesObj.windows?.fontFamily?.en ||
+    namesObj.unicode?.fontFamily?.en ||
+    parsedOtf.names.fontFamily?.en;
+  assert.equal(parsedFamily, 'Aurelia Sans');
+  assert.equal(parsedOtf.unitsPerEm, 1000);
+  assert.equal(parsedOtf.ascender, 800);
+  assert.equal(parsedOtf.descender, -200);
+  assert.ok(parsedOtf.glyphs.length >= 70, 'Should include .notdef + A-Z, a-z, 0-9, punctuation');
+
+  const glyphA = parsedOtf.charToGlyph('A');
+  assert.equal(glyphA.unicode, 65);
+  assert.equal(glyphA.advanceWidth, 680);
+  assert.ok(glyphA.path.commands.length >= 6);
+
+  // Compile compressed WOFF 1.0 binary with zlib
+  const woffBytes = compileStyleToBinary(aurelia, regular, 'woff', (data) =>
+    new Uint8Array(zlib.deflateSync(data))
+  );
+  const magic = String.fromCharCode(woffBytes[0], woffBytes[1], woffBytes[2], woffBytes[3]);
+  assert.equal(magic, 'wOFF', 'WOFF header must begin with wOFF signature');
+  assert.ok(woffBytes.byteLength < otfBytes.byteLength, 'Compressed WOFF should be smaller than SFNT');
+
+  // Round-trip WOFF import back into a TypeFoundry FontProject
+  const reimported = parseFontBinaryToProject(woffBytes, 'aurelia-sans.woff', (data) =>
+    new Uint8Array(zlib.inflateSync(data))
+  );
+  assert.equal(reimported.name, 'Aurelia Sans');
+  assert.equal(reimported.metrics.unitsPerEm, 1000);
+  assert.ok(reimported.styles[0].glyphs['65']?.contours.length >= 2);
+});
+
+test('Font validator verifies clean projects and catches open contours and invalid metrics', () => {
+  const [aurelia] = createStarterProjects();
+  const cleanReport = validateFontProject(aurelia, aurelia.activeStyleId);
+  assert.equal(cleanReport.valid, true);
+  assert.equal(cleanReport.summary.errors, 0);
+  assert.ok(cleanReport.compiledBytes > 4000);
+  assert.ok(cleanReport.tableTags.includes('cmap'));
+  assert.ok(cleanReport.tableTags.includes('head'));
+
+  // Inject an open contour & invalid ascender to verify error detection
+  const broken = structuredClone(aurelia);
+  broken.metrics.ascender = -50;
+  const openRect = createRectContour(100, 0, 120, 600);
+  openRect.closed = false;
+  broken.styles[0].glyphs['65'].contours.push(openRect);
+
+  const badReport = validateFontProject(broken, broken.activeStyleId);
+  assert.equal(badReport.valid, false);
+  assert.ok(badReport.summary.errors >= 2);
+  assert.ok(badReport.issues.some((i) => i.category === 'outlines' && i.severity === 'error'));
+  assert.ok(badReport.issues.some((i) => i.category === 'metrics' && i.severity === 'error'));
+});
+
+test('Parametric contour transform applies weight, width, and slant cleanly', () => {
+  const rect = createRectContour(100, 0, 100, 700);
+  const transformed = transformContours([rect], {
+    scaleX: 1.2,
+    slantDeg: 10,
+    weightOffset: 15,
+    pivotY: 0,
+  });
+  const bboxOrig = computeContoursBBox([rect]);
+  const bboxTrans = computeContoursBBox(transformed);
+  assert.ok(bboxTrans.width > bboxOrig.width, 'Scaled/slanted/boldened stem should widen');
+});

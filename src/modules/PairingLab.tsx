@@ -154,3 +154,160 @@ export const PairingLab: React.FC<PairingLabProps> = ({
               {headingProject.styles.map((s) => (
                 <option key={s.id} value={s.id}>{s.name} ({s.weightClass})</option>
               ))}
+            </select>
+          </div>
+          <div>
+            <div className="flex justify-between mb-1">
+              <span className="text-[#655E6B] dark:text-[#ABA2B3]">Heading Size</span>
+              <span className="font-mono tabular-nums">{headingSize}px</span>
+            </div>
+            <input type="range" min={28} max={96} value={headingSize} onChange={(e) => setHeadingSize(Number(e.target.value))} className="w-full accent-[#47334F]" />
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          <div className="font-semibold text-[#29252D] dark:text-[#F4EFE8]">Body Typeface</div>
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={bodyProjId}
+              onChange={(e) => setBodyProjId(e.target.value)}
+              className="px-2.5 py-2 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            >
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+            <select
+              value={bodyStyleId}
+              onChange={(e) => setBodyStyleId(e.target.value)}
+              className="px-2.5 py-2 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            >
+              {bodyProject.styles.map((s) => (
+                <option key={s.id} value={s.id}>{s.name} ({s.weightClass})</option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-[#655E6B] dark:text-[#ABA2B3]">Body Size</span>
+                <span className="font-mono tabular-nums">{bodySize}px</span>
+              </div>
+              <input type="range" min={13} max={30} value={bodySize} onChange={(e) => setBodySize(Number(e.target.value))} className="w-full accent-[#47334F]" />
+            </div>
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-[#655E6B] dark:text-[#ABA2B3]">Leading</span>
+                <span className="font-mono tabular-nums">{lineHeight.toFixed(2)}</span>
+              </div>
+              <input type="range" min={1.1} max={2.0} step={0.05} value={lineHeight} onChange={(e) => setLineHeight(Number(e.target.value))} className="w-full accent-[#47334F]" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Live Editorial Composition Canvas */}
+      <section className="p-10 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] space-y-5">
+        <div className="text-[11px] font-mono tabular-nums text-[#655E6B] dark:text-[#ABA2B3]">
+          Ratio {(headingSize / bodySize).toFixed(2)}× · Heading: {headingProject.name} · Body: {bodyProject.name}
+        </div>
+        <input
+          type="text"
+          value={headline}
+          onChange={(e) => setHeadline(e.target.value)}
+          style={{
+            fontFamily: `"${headingFontFamily}", serif`,
+            fontSize: `${headingSize}px`,
+            lineHeight: 1.15,
+            letterSpacing: `${letterSpacing}em`,
+          }}
+          className="w-full bg-transparent text-[#29252D] dark:text-[#F4EFE8] focus:outline-none"
+        />
+        <input
+          type="text"
+          value={subhead}
+          onChange={(e) => setSubhead(e.target.value)}
+          style={{
+            fontFamily: `"${bodyFontFamily}", sans-serif`,
+            fontSize: `${Math.round(bodySize * 1.2)}px`,
+            lineHeight: 1.4,
+          }}
+          className="w-full bg-transparent text-[#655E6B] dark:text-[#ABA2B3] focus:outline-none"
+        />
+        <textarea
+          rows={4}
+          value={bodyCopy}
+          onChange={(e) => setBodyCopy(e.target.value)}
+          style={{
+            fontFamily: `"${bodyFontFamily}", sans-serif`,
+            fontSize: `${bodySize}px`,
+            lineHeight,
+          }}
+          className="w-full bg-transparent text-[#29252D] dark:text-[#F4EFE8] resize-none focus:outline-none"
+        />
+      </section>
+
+      {/* Saved Pairing Presets */}
+      <section className="p-5 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] space-y-4 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8]">
+            Saved Pairing Presets ({activeProject.pairingPresets.length})
+          </h2>
+          <form onSubmit={handleSavePreset} className="flex items-center gap-2">
+            <input
+              type="text"
+              value={presetName}
+              onChange={(e) => setPresetName(e.target.value)}
+              placeholder="Preset title…"
+              className="px-3 py-1.5 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            />
+            <button
+              type="submit"
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D] font-medium whitespace-nowrap"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>Save Preset</span>
+            </button>
+          </form>
+        </div>
+
+        {activeProject.pairingPresets.length === 0 ? (
+          <p className="text-[#655E6B] dark:text-[#ABA2B3]">
+            Save your current combination to recall typography ratios later.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {activeProject.pairingPresets.map((p) => (
+              <div
+                key={p.id}
+                onClick={() => applyPreset(p)}
+                className="p-3.5 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E] hover:border-[#47334F] cursor-pointer flex items-start justify-between gap-2"
+              >
+                <div>
+                  <div className="font-semibold text-[#29252D] dark:text-[#F4EFE8]">{p.name}</div>
+                  <div className="text-[11px] font-mono tabular-nums text-[#655E6B] dark:text-[#ABA2B3] mt-0.5">
+                    {p.headingSize}px / {p.bodySize}px · leading {p.lineHeight}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUpdateProject({
+                      ...activeProject,
+                      pairingPresets: activeProject.pairingPresets.filter((item) => item.id !== p.id),
+                    });
+                  }}
+                  className="p-1 text-red-600 dark:text-red-400"
+                  title="Remove preset"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};

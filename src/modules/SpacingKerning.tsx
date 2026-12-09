@@ -1,0 +1,151 @@
+import React, { useState, useMemo } from 'react';
+import { Plus, Trash2 } from 'lucide-react';
+import type { FontProject, FontStyleVariant, GlyphData, KerningPair } from '../types/font.ts';
+import { computeContoursBBox, contoursToSvgPath, createId } from '../engine/bezier.ts';
+
+interface SpacingKerningProps {
+  project: FontProject;
+  style: FontStyleVariant;
+  onUpdateGlyph: (glyph: GlyphData) => void;
+  onUpdateKerning: (kerning: KerningPair[]) => void;
+}
+
+const SAMPLE_STRINGS = [
+  'AVATAR To Wa Yo',
+  'HHnHH OOnOO',
+  'TYPOGRAPHY 2026',
+  'Wave Form & Light',
+];
+
+export const SpacingKerning: React.FC<SpacingKerningProps> = ({
+  project,
+  style,
+  onUpdateGlyph,
+  onUpdateKerning,
+}) => {
+  const [sampleText, setSampleText] = useState('AVATAR To Wa Yo');
+  const [kerningEnabled, setKerningEnabled] = useState(true);
+  const [showMetricsOverlay, setShowMetricsOverlay] = useState(true);
+  const [selectedCharIndex, setSelectedCharIndex] = useState<number>(0);
+
+  const [newLeft, setNewLeft] = useState('A');
+  const [newRight, setNewRight] = useState('V');
+  const [newValue, setNewValue] = useState(-60);
+
+  const kernMap = useMemo(() => {
+    const map = new Map<string, KerningPair>();
+    for (const k of style.kerning) {
+      map.set(`${k.left}|${k.right}`, k);
+    }
+    return map;
+  }, [style.kerning]);
+
+  // Lay out string in font units
+  const layout = useMemo(() => {
+    const chars = [...sampleText];
+    const items: Array<{
+      index: number;
+      char: string;
+      glyph: GlyphData | null;
+      x: number;
+      advance: number;
+      kernAfter: number;
+    }> = [];
+    let cursor = 0;
+
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      const nextCh = chars[i + 1];
+      const glyph = style.glyphs[String(ch.codePointAt(0))] || null;
+      const advance = glyph ? glyph.advanceWidth : Math.round(project.metrics.unitsPerEm * 0.45);
+      const pair = nextCh ? kernMap.get(`${ch}|${nextCh}`) : undefined;
+      const kernAfter = kerningEnabled && pair ? pair.value : 0;
+
+      items.push({ index: i, char: ch, glyph, x: cursor, advance, kernAfter });
+      cursor += advance + kernAfter;
+    }
+
+    return { items, totalWidth: Math.max(cursor, 800) };
+  }, [sampleText, style.glyphs, kernMap, kerningEnabled, project.metrics.unitsPerEm]);
+
+  const activeItem = layout.items[selectedCharIndex] || layout.items[0];
+  const nextItem = activeItem ? layout.items[activeItem.index + 1] : undefined;
+  const activeGlyph = activeItem?.glyph || null;
+  const activeBBox = activeGlyph ? computeContoursBBox(activeGlyph.contours) : null;
+
+  const activePairKey = activeItem && nextItem ? `${activeItem.char}|${nextItem.char}` : null;
+  const activePair = activePairKey ? kernMap.get(activePairKey) : undefined;
+
+  const setPairValue = (left: string, right: string, val: number) => {
+    const rounded = Math.round(val);
+    const existing = style.kerning.find((k) => k.left === left && k.right === right);
+    if (existing) {
+      if (rounded === 0) {
+        onUpdateKerning(style.kerning.filter((k) => k.id !== existing.id));
+      } else {
+        onUpdateKerning(
+          style.kerning.map((k) => (k.id === existing.id ? { ...k, value: rounded } : k))
+        );
+      }
+    } else if (rounded !== 0) {
+      onUpdateKerning([
+        { id: createId('kern'), left, right, value: rounded },
+        ...style.kerning,
+      ]);
+    }
+  };
+
+  const handleAdjustLSB = (desiredLsb: number) => {
+    if (!activeGlyph || !activeBBox || activeGlyph.contours.length === 0) return;
+    const delta = Math.round(desiredLsb) - activeBBox.xMin;
+    if (delta === 0) return;
+    const nextContours = activeGlyph.contours.map((c) => ({
+      ...c,
+      points: c.points.map((p) => ({ ...p, x: p.x + delta })),
+    }));
+    const newAdv = Math.max(80, activeGlyph.advanceWidth + delta);
+    onUpdateGlyph({
+      ...activeGlyph,
+      advanceWidth: newAdv,
+      leftSideBearing: Math.round(desiredLsb),
+      rightSideBearing: Math.max(0, newAdv - (activeBBox.xMax + delta)),
+      contours: nextContours,
+    });
+  };
+
+  const handleAdjustRSB = (desiredRsb: number) => {
+    if (!activeGlyph || !activeBBox) return;
+    const nextAdv = Math.max(80, activeBBox.xMax + Math.round(desiredRsb));
+    onUpdateGlyph({
+      ...activeGlyph,
+      advanceWidth: nextAdv,
+      rightSideBearing: Math.round(desiredRsb),
+    });
+  };
+
+  const handleAdjustAdvance = (adv: number) => {
+    if (!activeGlyph) return;
+    const nextAdv = Math.max(80, Math.round(adv));
+    onUpdateGlyph({
+      ...activeGlyph,
+      advanceWidth: nextAdv,
+      rightSideBearing: activeBBox ? Math.max(0, nextAdv - activeBBox.xMax) : 0,
+    });
+  };
+
+  const asc = project.metrics.ascender || 800;
+  const desc = project.metrics.descender || -200;
+  const viewH = asc - desc + 240;
+  const baselineY = asc + 120;
+
+  return (
+    <div className="h-full w-full overflow-y-auto px-4 py-5 space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[#E5DFD6] dark:border-[#36303E]">
+        <div>
+          <p className="text-xs text-[#655E6B] dark:text-[#ABA2B3] mb-1">
+            Side Bearings, Advance Widths & OpenType Kerning Pairs
+          </p>
+          <h1 className="font-display text-3xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+            Spacing & Kerning Studio
+          </h1>
+        </div>

@@ -119,3 +119,124 @@ export const FamilyManager: React.FC<FamilyManagerProps> = ({
             />
           </div>
           <div>
+            <label className="block text-[#655E6B] dark:text-[#ABA2B3] mb-1">Designer (Name ID 9)</label>
+            <input
+              type="text"
+              value={project.designer}
+              onChange={(e) => handleMetaChange({ designer: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            />
+          </div>
+          <div>
+            <label className="block text-[#655E6B] dark:text-[#ABA2B3] mb-1">Foundry / Manufacturer</label>
+            <input
+              type="text"
+              value={project.foundry}
+              onChange={(e) => handleMetaChange({ foundry: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            />
+          </div>
+          <div>
+            <label className="block text-[#655E6B] dark:text-[#ABA2B3] mb-1">License</label>
+            <input
+              type="text"
+              value={project.license}
+              onChange={(e) => handleMetaChange({ license: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            />
+          </div>
+          <div>
+            <label className="block text-[#655E6B] dark:text-[#ABA2B3] mb-1">Classification</label>
+            <select
+              value={project.classification}
+              onChange={(e) =>
+                handleMetaChange({ classification: e.target.value as FontProject['classification'] })
+              }
+              className="w-full px-3 py-2 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            >
+              <option value="Sans-Serif">Sans-Serif</option>
+              <option value="Serif">Serif</option>
+              <option value="Display">Display</option>
+              <option value="Monospace">Monospace</option>
+              <option value="Experimental">Experimental</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-[#655E6B] dark:text-[#ABA2B3] mb-1">Version String</label>
+            <input
+              type="text"
+              value={project.version}
+              onChange={(e) => handleMetaChange({ version: e.target.value })}
+              className="w-full px-3 py-2 font-mono tabular-nums rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            />
+          </div>
+        </div>
+        <div className="text-xs">
+          <label className="block text-[#655E6B] dark:text-[#ABA2B3] mb-1">Typeface Description</label>
+          <textarea
+            rows={2}
+            value={project.description}
+            onChange={(e) => handleMetaChange({ description: e.target.value })}
+            className="w-full px-3 py-2 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+          />
+        </div>
+      </section>
+
+      {/* Style Variants List */}
+      <section className="space-y-4">
+        <h2 className="font-display text-xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+          Style Variants ({project.styles.length})
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {project.styles.map((st) => {
+            const isActive = st.id === project.activeStyleId;
+            return (
+              <div
+                key={st.id}
+                className={`p-5 rounded-xl bg-white dark:bg-[#221E27] border space-y-4 ${
+                  isActive
+                    ? 'border-[#47334F] dark:border-[#D9A9B5]'
+                    : 'border-[#E5DFD6] dark:border-[#36303E]'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <input
+                      type="text"
+                      value={st.name}
+                      onChange={(e) => handleStylePatch(st.id, { name: e.target.value })}
+                      className="font-display text-lg font-semibold bg-transparent border-b border-transparent hover:border-[#E5DFD6] focus:border-[#47334F] focus:outline-none text-[#29252D] dark:text-[#F4EFE8]"
+                    />
+                    <div className="text-xs text-[#655E6B] dark:text-[#ABA2B3] font-mono tabular-nums mt-0.5">
+                      Weight {st.weightClass} · {st.italic ? `Italic ${st.italicAngle}°` : 'Upright'} ·{' '}
+                      {Object.keys(st.glyphs).length} glyphs
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {!isActive && (
+                      <button
+                        type="button"
+                        onClick={() => handleMetaChange({ activeStyleId: st.id })}
+                        className="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+                      >
+                        Set Active
+                      </button>
+                    )}
+                    {isActive && (
+                      <span className="flex items-center gap-1 text-xs font-medium text-[#47334F] dark:text-[#D9A9B5]">
+                        <Check className="w-3.5 h-3.5" /> Active
+                      </span>
+                    )}
+                    {project.styles.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteStyle(st.id)}
+                        className="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                        title="Remove style"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>

@@ -433,3 +433,384 @@ export function compileStyleToBinary(
 }
 
 /** Parse a binary TTF/OTF/WOFF font file into an editable TypeFoundry FontProject. */
+export function parseFontBinaryToProject(
+  bytes: Uint8Array,
+  fallbackName = 'Imported Typeface',
+  inflateFn?: (data: Uint8Array) => Uint8Array
+): FontProject {
+  const sfnt = woffToSfnt(bytes, inflateFn);
+  const ab = sfnt.buffer.slice(sfnt.byteOffset, sfnt.byteOffset + sfnt.byteLength);
+  const font = opentype.parse(ab);
+
+  const readName = (field: string): string => {
+    const namesAny = font.names as unknown as Record<string, Record<string, Record<string, string> | string> | undefined>;
+    const candidates = [
+      (namesAny?.windows?.[field] as Record<string, string> | undefined)?.en,
+      (namesAny?.unicode?.[field] as Record<string, string> | undefined)?.en,
+      (namesAny?.macintosh?.[field] as Record<string, string> | undefined)?.en,
+      (namesAny?.[field] as Record<string, string> | undefined)?.en,
+    ];
+    for (const c of candidates) {
+      if (typeof c === 'string' && c.trim()) return c.trim();
+    }
+    return '';
+  };
+
+  const familyName =
+    readName('fontFamily') ||
+    readName('fullName') ||
+    fallbackName.replace(/\.(ttf|otf|woff2?)$/i, '');
+  const styleName = readName('fontSubfamily') || 'Regular';
+  const designer = readName('designer') || 'Imported Designer';
+  const foundry = readName('manufacturer') || 'Imported Foundry';
+  const license = readName('license') || 'Custom / Imported';
+  const description = readName('description') || `Imported from ${fallbackName}`;
+  const versionRaw = readName('version') || '1.000';
+  const version = versionRaw.replace(/^Version\s*/i, '').split(';')[0].trim() || '1.000';
+
+  const unitsPerEm = font.unitsPerEm || 1000;
+  const ascender = font.ascender || Math.round(unitsPerEm * 0.8);
+  const descender = font.descender || -Math.round(unitsPerEm * 0.2);
+  const os2 = font.tables?.os2;
+  const xHeight = os2?.sxHeight || Math.round(ascender * 0.65);
+  const capHeight = os2?.sCapHeight || Math.round(ascender * 0.9);
+  const weightClass = os2?.usWeightClass || 400;
+  const italicAngle = font.tables?.post?.italicAngle || 0;
+
+  const glyphsMap: Record<string, GlyphData> = {};
+  const indexToChar = new Map<number, string>();
+
+  // Import up to 320 glyphs so large fonts remain fast & snappy in the studio
+  const maxGlyphs = Math.min(font.glyphs.length, 320);
+  for (let i = 0; i < maxGlyphs; i++) {
+    const g = font.glyphs.get(i);
+    if (!g || !g.unicode || g.unicode < 32) continue;
+    const char = String.fromCodePoint(g.unicode);
+    const contours = opentypePathToContours(g.path);
+    const bbox = computeContoursBBox(contours);
+    const adv = Math.round(g.advanceWidth || unitsPerEm * 0.5);
+    const lsb = contours.length > 0 ? bbox.xMin : 0;
+    const rsb = contours.length > 0 ? Math.max(0, adv - bbox.xMax) : 0;
+
+    glyphsMap[String(g.unicode)] = {
+      unicode: g.unicode,
+      char,
+      name: g.name || `uni${g.unicode.toString(16).toUpperCase().padStart(4, '0')}`,
+      advanceWidth: adv,
+      leftSideBearing: lsb,
+      rightSideBearing: rsb,
+      contours,
+    };
+    indexToChar.set(i, char);
+  }
+
+  // Extract kerning pairs
+  const kerning: KerningPair[] = [];
+  if (font.kerningPairs) {
+    for (const [key, val] of Object.entries(font.kerningPairs)) {
+      if (!val) continue;
+      const [lStr, rStr] = key.split(',');
+      const left = indexToChar.get(Number(lStr));
+      const right = indexToChar.get(Number(rStr));
+      if (left && right) {
+        kerning.push({
+          id: createId('kern'),
+          left,
+          right,
+          value: Math.round(val),
+        });
+      }
+      if (kerning.length >= 250) break;
+    }
+  }
+
+  const slug =
+    familyName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'imported-font';
+  const now = new Date().toISOString();
+  const styleId = createId('style');
+
+  return {
+    id: `${slug}-${Date.now().toString(36)}`,
+    name: familyName,
+    slug,
+    designer,
+    foundry,
+    license,
+    description,
+    version,
+    classification: 'Sans-Serif',
+    createdAt: now,
+    updatedAt: now,
+    metrics: {
+      unitsPerEm,
+      ascender,
+      descender,
+      capHeight,
+      xHeight,
+      lineGap: font.tables?.hhea?.lineGap ?? 0,
+      underlinePosition: font.tables?.post?.underlinePosition ?? -100,
+      underlineThickness: font.tables?.post?.underlineThickness ?? 50,
+    },
+    activeStyleId: styleId,
+    styles: [
+      {
+        id: styleId,
+        name: styleName,
+        weightClass,
+        widthClass: os2?.usWidthClass || 5,
+        italic: Math.abs(italicAngle) > 0.1 || /italic|oblique/i.test(styleName),
+        italicAngle,
+        glyphs: glyphsMap,
+        kerning,
+      },
+    ],
+    axes: [
+      { tag: 'wght', name: 'Weight', min: 100, defaultValue: weightClass, max: 900 },
+      { tag: 'wdth', name: 'Width', min: 75, defaultValue: 100, max: 125 },
+      { tag: 'slnt', name: 'Slant', min: -16, defaultValue: italicAngle, max: 0 },
+    ],
+    pairingPresets: [],
+    versions: [
+      {
+        id: createId('ver'),
+        version,
+        note: `Imported from ${fallbackName}`,
+        timestamp: now,
+        glyphCount: Object.keys(glyphsMap).length,
+      },
+    ],
+  };
+}
+
+/** Run comprehensive font engineering validation + real binary round-trip parse test. */
+export function validateFontProject(project: FontProject, styleId?: string): ValidationReport {
+  const issues: ValidationIssue[] = [];
+  const style =
+    project.styles.find((s) => s.id === (styleId || project.activeStyleId)) || project.styles[0];
+
+  if (!style) {
+    return {
+      valid: false,
+      checkedAt: new Date().toISOString(),
+      compiledBytes: 0,
+      parsedGlyphCount: 0,
+      tableTags: [],
+      summary: { errors: 1, warnings: 0, info: 0 },
+      issues: [
+        {
+          id: createId('val'),
+          severity: 'error',
+          category: 'metadata',
+          title: 'Missing style variant',
+          detail: 'The project has no font styles configured.',
+        },
+      ],
+    };
+  }
+
+  // 1. Metadata checks
+  if (!project.name.trim()) {
+    issues.push({
+      id: createId('val'),
+      severity: 'error',
+      category: 'metadata',
+      title: 'Empty font family name',
+      detail: 'OpenType name table ID 1 requires a non-empty family name.',
+    });
+  }
+  if (!project.designer.trim()) {
+    issues.push({
+      id: createId('val'),
+      severity: 'warning',
+      category: 'metadata',
+      title: 'Designer metadata missing',
+      detail: 'Add designer attribution in Family Manager for complete name table records.',
+    });
+  }
+  if (!project.license.trim()) {
+    issues.push({
+      id: createId('val'),
+      severity: 'info',
+      category: 'metadata',
+      title: 'License field unspecified',
+      detail: 'Consider setting an explicit license (e.g. SIL OFL 1.1) before distributing binaries.',
+    });
+  }
+
+  // 2. Metrics checks
+  const m = project.metrics;
+  if (m.unitsPerEm < 256 || m.unitsPerEm > 16384) {
+    issues.push({
+      id: createId('val'),
+      severity: 'error',
+      category: 'metrics',
+      title: 'Units per em out of OpenType bounds',
+      detail: `unitsPerEm is ${m.unitsPerEm}. Recommended values are 1000 (CFF/OTF) or 2048 (TrueType).`,
+    });
+  }
+  if (m.ascender <= 0 || m.descender >= 0) {
+    issues.push({
+      id: createId('val'),
+      severity: 'error',
+      category: 'metrics',
+      title: 'Invalid ascender/descender sign',
+      detail: `Ascender (${m.ascender}) must be positive and descender (${m.descender}) must be negative.`,
+    });
+  }
+  if (m.capHeight > m.ascender) {
+    issues.push({
+      id: createId('val'),
+      severity: 'warning',
+      category: 'metrics',
+      title: 'Cap height exceeds ascender',
+      detail: `Cap height (${m.capHeight}) is taller than ascender (${m.ascender}), which may clip accents.`,
+    });
+  }
+  if (m.xHeight >= m.capHeight) {
+    issues.push({
+      id: createId('val'),
+      severity: 'warning',
+      category: 'metrics',
+      title: 'x-height exceeds or equals cap height',
+      detail: `x-height (${m.xHeight}) should typically sit below cap height (${m.capHeight}).`,
+    });
+  }
+
+  // 3. Outline geometry checks
+  const allGlyphs = Object.values(style.glyphs);
+  for (const glyph of allGlyphs) {
+    if (glyph.unicode === 32) continue; // space has no outlines
+    if (glyph.advanceWidth <= 0) {
+      issues.push({
+        id: createId('val'),
+        severity: 'warning',
+        category: 'outlines',
+        title: `Zero advance width on "${glyph.char}"`,
+        detail: `Glyph ${glyph.name} (U+${glyph.unicode.toString(16).toUpperCase().padStart(4, '0')}) has advanceWidth ${glyph.advanceWidth}.`,
+        glyphUnicode: glyph.unicode,
+        glyphChar: glyph.char,
+      });
+    }
+
+    for (let ci = 0; ci < glyph.contours.length; ci++) {
+      const c = glyph.contours[ci];
+      if (!c.closed) {
+        issues.push({
+          id: createId('val'),
+          severity: 'error',
+          category: 'outlines',
+          title: `Open contour in "${glyph.char}"`,
+          detail: `Contour #${ci + 1} in ${glyph.name} is open. OpenType outlines must be closed loops.`,
+          glyphUnicode: glyph.unicode,
+          glyphChar: glyph.char,
+        });
+      }
+      if (c.points.length < 3) {
+        issues.push({
+          id: createId('val'),
+          severity: 'warning',
+          category: 'outlines',
+          title: `Degenerate contour in "${glyph.char}"`,
+          detail: `Contour #${ci + 1} has fewer than 3 anchor points.`,
+          glyphUnicode: glyph.unicode,
+          glyphChar: glyph.char,
+        });
+      }
+      // Duplicate consecutive points check
+      for (let pi = 0; pi < c.points.length; pi++) {
+        const a = c.points[pi];
+        const b = c.points[(pi + 1) % c.points.length];
+        if (Math.hypot(a.x - b.x, a.y - b.y) < 0.5) {
+          issues.push({
+            id: createId('val'),
+            severity: 'warning',
+            category: 'outlines',
+            title: `Overlapping consecutive nodes in "${glyph.char}"`,
+            detail: `Contour #${ci + 1} has zero-length segment between nodes ${pi + 1} and ${((pi + 1) % c.points.length) + 1}.`,
+            glyphUnicode: glyph.unicode,
+            glyphChar: glyph.char,
+          });
+          break;
+        }
+      }
+      const area = Math.abs(computeContourSignedArea(c));
+      if (c.closed && area < 50) {
+        issues.push({
+          id: createId('val'),
+          severity: 'warning',
+          category: 'outlines',
+          title: `Near-zero area contour in "${glyph.char}"`,
+          detail: `Contour #${ci + 1} has area ${Math.round(area)} sq units and may not rasterize cleanly.`,
+          glyphUnicode: glyph.unicode,
+          glyphChar: glyph.char,
+        });
+      }
+    }
+  }
+
+  // 4. Coverage check for core ASCII
+  const coreChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const missing: string[] = [];
+  for (const ch of coreChars) {
+    const g = style.glyphs[String(ch.codePointAt(0))];
+    if (!g || g.contours.length === 0) {
+      missing.push(ch);
+    }
+  }
+  if (missing.length > 0) {
+    issues.push({
+      id: createId('val'),
+      severity: missing.length > 20 ? 'warning' : 'info',
+      category: 'coverage',
+      title: `${missing.length} core alphanumeric glyph${missing.length === 1 ? '' : 's'} missing`,
+      detail: `Missing: ${missing.slice(0, 26).join(' ')}${missing.length > 26 ? ' …' : ''}`,
+    });
+  }
+
+  // 5. Real binary compile + round-trip OpenType parse test
+  let compiledBytes = 0;
+  let parsedGlyphCount = 0;
+  let tableTags: string[] = [];
+  try {
+    const otFont = compileStyleToOpentypeFont(project, style);
+    const buffer = otFont.toArrayBuffer();
+    compiledBytes = buffer.byteLength;
+    const reparsed = opentype.parse(buffer);
+    parsedGlyphCount = reparsed.glyphs.length;
+    tableTags = Object.keys(reparsed.tables || {});
+    if (parsedGlyphCount < 2) {
+      issues.push({
+        id: createId('val'),
+        severity: 'error',
+        category: 'export',
+        title: 'Compiled font contains no usable glyphs',
+        detail: 'Round-trip font parser found fewer than 2 glyphs in the binary.',
+      });
+    }
+  } catch (err) {
+    issues.push({
+      id: createId('val'),
+      severity: 'error',
+      category: 'export',
+      title: 'Binary compilation failed',
+      detail: err instanceof Error ? err.message : 'Unknown OpenType serialization error.',
+    });
+  }
+
+  const errors = issues.filter((i) => i.severity === 'error').length;
+  const warnings = issues.filter((i) => i.severity === 'warning').length;
+  const info = issues.filter((i) => i.severity === 'info').length;
+
+  return {
+    valid: errors === 0,
+    checkedAt: new Date().toISOString(),
+    compiledBytes,
+    parsedGlyphCount,
+    tableTags,
+    summary: { errors, warnings, info },
+    issues,
+  };
+}

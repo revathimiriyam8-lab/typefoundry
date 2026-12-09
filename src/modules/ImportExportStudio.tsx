@@ -126,3 +126,131 @@ export const ImportExportStudio: React.FC<ImportExportStudioProps> = ({
           <span className="text-[#655E6B] dark:text-[#ABA2B3]">Target Style</span>
           <select
             value={style.id}
+            onChange={(e) => onSelectStyle(e.target.value)}
+            className="px-3 py-1.5 font-medium rounded-lg bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]"
+          >
+            {project.styles.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name} ({s.weightClass})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Export Real Font Binaries */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+            Compile & Export Usable Font Files
+          </h2>
+          <p className="text-xs text-[#655E6B] dark:text-[#ABA2B3] mt-0.5">
+            Generated files are written locally to{' '}
+            <span className="font-mono">TypeFoundryProjects/{project.id}/exports/</span> and downloaded immediately.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {exportFormats.map((fmt) => {
+            const busy = exportingFormat === fmt.id;
+            return (
+              <div
+                key={fmt.id}
+                className="p-5 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] flex flex-col justify-between gap-4"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8]">
+                      {fmt.title}
+                    </h3>
+                    <span className="font-mono text-xs text-[#47334F] dark:text-[#D9A9B5]">
+                      {fmt.ext}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed">
+                    {fmt.desc}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handleExport(fmt.id)}
+                  className="w-full flex items-center justify-center gap-1.5 py-2 text-xs font-medium rounded-lg bg-[#47334F] text-white hover:bg-[#392840] dark:bg-[#EAE4F5] dark:text-[#29252D] dark:hover:bg-white disabled:opacity-50 transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{busy ? 'Compiling…' : `Export ${fmt.ext.toUpperCase()}`}</span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {exportError && (
+          <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{exportError}</span>
+          </div>
+        )}
+
+        {lastExport && (
+          <div className="p-5 rounded-xl bg-white dark:bg-[#221E27] border border-[#47334F]/40 dark:border-[#D9A9B5]/40 space-y-2 text-xs">
+            <div className="flex items-center gap-2 font-semibold text-[#47334F] dark:text-[#D9A9B5]">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Compiled & Verified: {lastExport.filename}</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono tabular-nums text-[11px] text-[#655E6B] dark:text-[#ABA2B3]">
+              <div>Size: {(lastExport.byteLength / 1024).toFixed(2)} KB ({lastExport.byteLength} bytes)</div>
+              <div>Local Path: {lastExport.savedPath}</div>
+              {lastExport.validation && (
+                <div>
+                  Parsed Glyphs: {lastExport.validation.parsedGlyphCount} · Tables:{' '}
+                  {lastExport.validation.tableTags.join(', ')}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <hr className="border-[#E5DFD6] dark:border-[#36303E]" />
+
+      {/* Import Existing Binary Font */}
+      <section className="p-6 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="font-display text-xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+              Import Existing Font Binary
+            </h2>
+            <p className="text-xs text-[#655E6B] dark:text-[#ABA2B3] mt-1 max-w-2xl">
+              Upload any <span className="font-mono">.ttf</span>, <span className="font-mono">.otf</span>, or{' '}
+              <span className="font-mono">.woff</span> font file. TypeFoundry extracts all vector outlines (elevating TrueType quadratics to cubic Béziers), vertical metrics, Unicode mappings, and kerning pairs into a new local project.
+            </p>
+          </div>
+          <label className="flex items-center gap-2 px-4 py-2.5 text-xs font-medium rounded-lg bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8] cursor-pointer hover:opacity-90 whitespace-nowrap">
+            <Upload className="w-4 h-4" />
+            <span>{importing ? 'Parsing Font Binary…' : 'Choose TTF / OTF / WOFF File'}</span>
+            <input
+              type="file"
+              accept=".ttf,.otf,.woff,font/ttf,font/otf,font/woff"
+              onChange={handleImportBinaryFile}
+              disabled={importing}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        {importResult && (
+          <div className="p-3.5 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#47334F]/30 text-xs text-[#29252D] dark:text-[#F4EFE8] flex items-center gap-2">
+            <FileCode className="w-4 h-4 text-[#47334F] dark:text-[#D9A9B5] shrink-0" />
+            <span>{importResult}</span>
+          </div>
+        )}
+        {importError && (
+          <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-300">
+            {importError}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+};

@@ -241,3 +241,124 @@ export const VariableStudio: React.FC<VariableStudioProps> = ({
               onChange={(e) => setWidthVal(Number(e.target.value))}
               className="w-full accent-[#47334F]"
             />
+          </div>
+          <div>
+            <div className="flex justify-between mb-1">
+              <span className="font-medium">Slant (<span className="font-mono">slnt</span>)</span>
+              <span className="font-mono tabular-nums">{slantVal}°</span>
+            </div>
+            <input
+              type="range"
+              min={slntAxis.min}
+              max={slntAxis.max}
+              step={1}
+              value={slantVal}
+              onChange={(e) => setSlantVal(Number(e.target.value))}
+              className="w-full accent-[#47334F]"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Axis Metadata Configuration */}
+      <section className="p-6 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] space-y-4 text-xs">
+        <h2 className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8]">
+          Design Space Axis Metadata
+        </h2>
+        <div className="space-y-2">
+          {project.axes.map((axis) => (
+            <div
+              key={axis.tag}
+              className="grid grid-cols-6 gap-2 items-center p-2.5 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+            >
+              <span className="font-mono font-semibold text-[#47334F] dark:text-[#D9A9B5]">{axis.tag}</span>
+              <input
+                type="text"
+                value={axis.name}
+                onChange={(e) => handleUpdateAxis(axis.tag, { name: e.target.value })}
+                className="px-2 py-1 rounded bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]"
+              />
+              <input
+                type="number"
+                value={axis.min}
+                onChange={(e) => handleUpdateAxis(axis.tag, { min: Number(e.target.value) })}
+                aria-label={`${axis.tag} min`}
+                className="px-2 py-1 font-mono tabular-nums rounded bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]"
+              />
+              <input
+                type="number"
+                value={axis.defaultValue}
+                onChange={(e) => handleUpdateAxis(axis.tag, { defaultValue: Number(e.target.value) })}
+                aria-label={`${axis.tag} default`}
+                className="px-2 py-1 font-mono tabular-nums rounded bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]"
+              />
+              <input
+                type="number"
+                value={axis.max}
+                onChange={(e) => handleUpdateAxis(axis.tag, { max: Number(e.target.value) })}
+                aria-label={`${axis.tag} max`}
+                className="px-2 py-1 font-mono tabular-nums rounded bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]"
+              />
+              <div className="flex justify-end">
+                {!['wght', 'wdth', 'slnt'].includes(axis.tag) && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateProject({
+                        ...project,
+                        axes: project.axes.filter((a) => a.tag !== axis.tag),
+                      })
+                    }
+                    className="p-1 text-red-600 dark:text-red-400"
+                    title="Delete custom axis"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <form onSubmit={handleAddCustomAxis} className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-2">
+          <input
+            type="text"
+            maxLength={4}
+            value={customTag}
+            onChange={(e) => setCustomTag(e.target.value)}
+            placeholder="Tag (4 chars)"
+            className="px-2.5 py-1.5 font-mono rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+          />
+          <input
+            type="text"
+            value={customName}
+            onChange={(e) => setCustomName(e.target.value)}
+            placeholder="Axis Name"
+            className="px-2.5 py-1.5 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+          />
+          <input
+            type="number"
+            value={customMin}
+            onChange={(e) => setCustomMin(Number(e.target.value))}
+            placeholder="Min"
+            className="px-2.5 py-1.5 font-mono tabular-nums rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+          />
+          <input
+            type="number"
+            value={customMax}
+            onChange={(e) => setCustomMax(Number(e.target.value))}
+            placeholder="Max"
+            className="px-2.5 py-1.5 font-mono tabular-nums rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+          />
+          <button
+            type="submit"
+            className="flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8] font-medium whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add Axis</span>
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+};

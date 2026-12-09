@@ -149,3 +149,155 @@ export const SpacingKerning: React.FC<SpacingKerningProps> = ({
             Spacing & Kerning Studio
           </h1>
         </div>
+        <div className="flex items-center gap-3 text-xs">
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={kerningEnabled}
+              onChange={(e) => setKerningEnabled(e.target.checked)}
+              className="accent-[#47334F]"
+            />
+            <span>Apply Kerning</span>
+          </label>
+          <label className="flex items-center gap-1.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showMetricsOverlay}
+              onChange={(e) => setShowMetricsOverlay(e.target.checked)}
+              className="accent-[#47334F]"
+            />
+            <span>Bearing Boxes</span>
+          </label>
+        </div>
+      </div>
+
+      {/* Interactive Proof String Bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          value={sampleText}
+          onChange={(e) => {
+            setSampleText(e.target.value);
+            setSelectedCharIndex(0);
+          }}
+          className="flex-1 min-w-[240px] px-3.5 py-2 text-sm rounded-lg bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]"
+          placeholder="Type test pairs (e.g. AVATAR To Wa)…"
+        />
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {SAMPLE_STRINGS.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => {
+                setSampleText(preset);
+                setSelectedCharIndex(0);
+              }}
+              className="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] hover:bg-[#EAE4F5] dark:hover:bg-[#362C42] text-[#655E6B] dark:text-[#ABA2B3]"
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Live Vector Typesetting Visualization */}
+      <section className="p-6 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] overflow-x-auto">
+        <svg
+          viewBox={`-80 0 ${layout.totalWidth + 160} ${viewH}`}
+          className="w-full min-w-[680px] h-52 select-none"
+          preserveAspectRatio="xMidYMid meet"
+        >
+          {/* Baseline & Cap Line */}
+          <line x1={-80} y1={baselineY} x2={layout.totalWidth + 80} y2={baselineY} stroke="#47334F" strokeOpacity={0.3} strokeWidth={5} />
+          <line x1={-80} y1={baselineY - project.metrics.capHeight} x2={layout.totalWidth + 80} y2={baselineY - project.metrics.capHeight} stroke="#47334F" strokeOpacity={0.14} strokeWidth={4} strokeDasharray="16 14" />
+
+          {layout.items.map((item) => {
+            const isSel = item.index === selectedCharIndex;
+            const d = item.glyph ? contoursToSvgPath(item.glyph.contours, baselineY) : '';
+            return (
+              <g
+                key={`${item.index}-${item.char}`}
+                transform={`translate(${item.x}, 0)`}
+                onClick={() => setSelectedCharIndex(item.index)}
+                className="cursor-pointer"
+              >
+                {showMetricsOverlay && (
+                  <rect
+                    x={0}
+                    y={baselineY - asc}
+                    width={item.advance}
+                    height={asc - desc}
+                    fill={isSel ? '#EAE4F5' : 'transparent'}
+                    fillOpacity={isSel ? 0.55 : 0}
+                    stroke={isSel ? '#47334F' : '#D9A9B5'}
+                    strokeOpacity={isSel ? 0.8 : 0.4}
+                    strokeWidth={isSel ? 7 : 4}
+                    strokeDasharray={isSel ? undefined : '14 12'}
+                  />
+                )}
+                {d && (
+                  <path
+                    d={d}
+                    fill="currentColor"
+                    className="text-[#29252D] dark:text-[#F4EFE8]"
+                  />
+                )}
+                {/* Kerning gap indicator */}
+                {item.kernAfter !== 0 && (
+                  <g transform={`translate(${item.advance}, ${baselineY + 95})`}>
+                    <text
+                      x={0}
+                      y={0}
+                      textAnchor="middle"
+                      fill={item.kernAfter < 0 ? '#B95E7A' : '#47334F'}
+                      fontSize={52}
+                      fontFamily="JetBrains Mono, monospace"
+                    >
+                      {item.kernAfter > 0 ? `+${item.kernAfter}` : item.kernAfter}
+                    </text>
+                  </g>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        <p className="mt-2 text-[11px] text-[#655E6B] dark:text-[#ABA2B3]">
+          Click any glyph above to edit its bearings and the kerning pair between it and the next character.
+        </p>
+      </section>
+
+      {/* Split Controls: Active Glyph/Pair Inspector + Kerning Pair Table */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Selected Glyph Bearings & Pair Adjustment */}
+        <section className="p-5 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] space-y-5 text-xs">
+          <div>
+            <h2 className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8]">
+              Selected Glyph Bearings · “{activeItem?.char === ' ' ? 'space' : activeItem?.char}”
+            </h2>
+            {activeGlyph ? (
+              <div className="mt-3 grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] text-[#655E6B] dark:text-[#ABA2B3] mb-1">Left Bearing (LSB)</label>
+                  <input
+                    type="number"
+                    value={activeBBox && activeBBox.width > 0 ? activeBBox.xMin : 0}
+                    onChange={(e) => handleAdjustLSB(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 font-mono tabular-nums rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#655E6B] dark:text-[#ABA2B3] mb-1">Advance Width</label>
+                  <input
+                    type="number"
+                    value={activeGlyph.advanceWidth}
+                    onChange={(e) => handleAdjustAdvance(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 font-mono tabular-nums rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-[#655E6B] dark:text-[#ABA2B3] mb-1">Right Bearing (RSB)</label>
+                  <input
+                    type="number"
+                    value={activeBBox && activeBBox.width > 0 ? activeGlyph.advanceWidth - activeBBox.xMax : 0}
+                    onChange={(e) => handleAdjustRSB(Number(e.target.value))}
+                    className="w-full px-2.5 py-2 font-mono tabular-nums rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"

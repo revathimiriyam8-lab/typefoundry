@@ -263,3 +263,135 @@ export const ProjectManager: React.FC<ProjectManagerProps> = ({
             </h3>
             <div className="flex gap-2">
               <input
+                type="text"
+                value={renameVal}
+                onChange={(e) => setRenameVal(e.target.value)}
+                className="flex-1 px-3 py-2 text-xs rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+              />
+              <button
+                type="button"
+                onClick={handleRenameApply}
+                className="px-3.5 py-2 text-xs font-medium rounded-lg bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D] whitespace-nowrap"
+              >
+                Apply
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  await onSaveProject();
+                  await refreshBackups();
+                  setStatusMessage('Saved project & updated local backup.');
+                }}
+                className="flex items-center gap-1 px-3 py-2 text-xs font-medium rounded-lg border border-[#E5DFD6] dark:border-[#36303E] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632] whitespace-nowrap"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>Save Now</span>
+              </button>
+            </div>
+          </div>
+
+          <hr className="border-[#E5DFD6] dark:border-[#36303E]" />
+
+          <div>
+            <h3 className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8] mb-2">
+              Version Log
+            </h3>
+            <div className="flex gap-2 mb-3">
+              <input
+                type="text"
+                value={versionNum}
+                onChange={(e) => setVersionNum(e.target.value)}
+                placeholder="1.300"
+                className="w-24 px-2.5 py-1.5 text-xs font-mono tabular-nums rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+              />
+              <input
+                type="text"
+                value={versionNote}
+                onChange={(e) => setVersionNote(e.target.value)}
+                placeholder="Release notes or milestone description…"
+                className="flex-1 px-2.5 py-1.5 text-xs rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+              />
+              <button
+                type="button"
+                onClick={handleAddVersion}
+                className="flex items-center gap-1 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8] whitespace-nowrap"
+              >
+                <Tag className="w-3.5 h-3.5" />
+                <span>Record</span>
+              </button>
+            </div>
+            <div className="space-y-2 max-h-48 overflow-y-auto">
+              {activeProject.versions.map((v) => (
+                <div
+                  key={v.id}
+                  className="p-2.5 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E] text-xs"
+                >
+                  <div className="flex items-center justify-between font-mono tabular-nums">
+                    <span className="font-semibold text-[#47334F] dark:text-[#D9A9B5]">v{v.version}</span>
+                    <span className="text-[11px] text-[#655E6B] dark:text-[#ABA2B3]">
+                      {v.glyphCount} glyphs · {new Date(v.timestamp).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-[#655E6B] dark:text-[#ABA2B3]">{v.note}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Local Backups & Recovery */}
+        <section className="p-5 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] flex flex-col">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8]">
+                Local Backups & Recovery
+              </h3>
+              <p className="text-[11px] text-[#655E6B] dark:text-[#ABA2B3] mt-0.5">
+                Automatic rolling snapshots saved in {activeProject.id}/backups/ on every save.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={refreshBackups}
+              className="text-xs text-[#47334F] dark:text-[#D9A9B5] hover:underline"
+            >
+              Refresh
+            </button>
+          </div>
+
+          {backups.length === 0 ? (
+            <div className="flex-1 flex items-center justify-center p-6 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E] text-xs text-[#655E6B] dark:text-[#ABA2B3] text-center">
+              No backup snapshots yet. Save your project after making edits to create a recovery point.
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-72 overflow-y-auto">
+              {backups.map((b) => (
+                <div
+                  key={b.filename}
+                  className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E] text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-mono text-[11px] text-[#29252D] dark:text-[#F4EFE8] truncate">
+                      {b.filename}
+                    </div>
+                    <div className="text-[11px] text-[#655E6B] dark:text-[#ABA2B3] font-mono tabular-nums">
+                      {new Date(b.timestamp).toLocaleString()} · {(b.sizeBytes / 1024).toFixed(1)} KB
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRestoreBackup(b.filename)}
+                    className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8] font-medium whitespace-nowrap shrink-0"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Restore</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+};

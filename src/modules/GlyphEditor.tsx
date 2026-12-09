@@ -513,3 +513,260 @@ export const GlyphEditor: React.FC<GlyphEditorProps> = ({
       }
     }
   };
+
+  const handleCanvasPointerUp = () => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    if (drag.kind === 'shape') {
+      const x1 = Math.min(drag.origin.x, drag.current.x);
+      const y1 = Math.min(drag.origin.y, drag.current.y);
+      const w = Math.abs(drag.current.x - drag.origin.x);
+      const h = Math.abs(drag.current.y - drag.origin.y);
+      if (w >= 10 && h >= 10) {
+        const newContour =
+          drag.tool === 'rect'
+            ? createRectContour(x1, y1, w, h, drag.counter)
+            : createEllipseContour(x1 + w / 2, y1 + h / 2, w / 2, h / 2, drag.counter);
+        const next = [...cloneContours(glyphRef.current.contours), newContour];
+        commitContours(next, true);
+        setSelection({ contourIndex: next.length - 1, pointId: newContour.points[0].id });
+        setTool('select');
+      }
+      setShapePreview(null);
+    } else if (
+      (drag.kind === 'point' || drag.kind === 'handle' || drag.kind === 'pen-drag') &&
+      preDragContoursRef.current
+    ) {
+      if (drag.kind === 'pen-drag' || drag.moved) {
+        setUndoStack((prev) => [...prev.slice(-39), preDragContoursRef.current!]);
+        setRedoStack([]);
+      }
+      preDragContoursRef.current = null;
+    }
+    dragRef.current = null;
+  };
+
+  const updateSelectedPoint = (patch: Partial<BezierPoint>) => {
+    if (!selection?.pointId) return;
+    const next = cloneContours(glyph.contours);
+    const pt = next[selection.contourIndex]?.points.find((p) => p.id === selection.pointId);
+    if (!pt) return;
+    Object.assign(pt, patch);
+    commitContours(next, true);
+  };
+
+  const handleAdvanceWidthChange = (val: number) => {
+    const adv = Math.max(0, Math.round(val));
+    const bbox = computeContoursBBox(glyph.contours);
+    onUpdateGlyph({
+      ...glyph,
+      advanceWidth: adv,
+      rightSideBearing: glyph.contours.length > 0 ? Math.max(0, adv - bbox.xMax) : 0,
+    });
+  };
+
+  const handleShiftLSB = (desiredLsb: number) => {
+    if (glyph.contours.length === 0) return;
+    const bbox = computeContoursBBox(glyph.contours);
+    const delta = Math.round(desiredLsb) - bbox.xMin;
+    if (delta === 0) return;
+    const next = cloneContours(glyph.contours).map((c) => ({
+      ...c,
+      points: c.points.map((p) => ({ ...p, x: p.x + delta })),
+    }));
+    const newAdv = Math.max(100, glyph.advanceWidth + delta);
+    onUpdateGlyph({
+      ...glyph,
+      advanceWidth: newAdv,
+      leftSideBearing: Math.round(desiredLsb),
+      rightSideBearing: Math.max(0, newAdv - (bbox.xMax + delta)),
+      contours: next,
+    });
+  };
+
+  const handleApplySvgImport = () => {
+    const raw = svgImportText.trim();
+    if (!raw) return;
+    const dMatches = [...raw.matchAll(/\bd\s*=\s*["']([^"']+)["']/gi)].map((m) => m[1]);
+    const pathString = dMatches.length > 0 ? dMatches.join(' ') : raw;
+    const parsed = svgPathToContours(pathString, {
+      flipYHeight: svgImportFlipY ? project.metrics.ascender : undefined,
+    });
+    if (parsed.length > 0) {
+      commitContours([...cloneContours(glyph.contours), ...parsed], true);
+      setSvgImportText('');
+      setSvgImportOpen(false);
+    }
+  };
+
+  const svgPathFontD = useMemo(() => contoursToSvgPath(glyph.contours), [glyph.contours]);
+  const quickChars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  const metrics = project.metrics;
+  const guideLines = [
+    { label: 'Ascender', y: metrics.ascender, color: '#D9A9B5', dash: '6 4' },
+    { label: 'Cap Height', y: metrics.capHeight, color: '#47334F', dash: '5 5' },
+    { label: 'x-Height', y: metrics.xHeight, color: '#47334F', dash: '3 5' },
+    { label: 'Baseline', y: 0, color: '#47334F', dash: '' },
+    { label: 'Descender', y: metrics.descender, color: '#D9A9B5', dash: '6 4' },
+  ];
+  const gridMinorStep = zoom > 0.7 ? 20 : 50;
+
+  return (
+    <div className="flex flex-col h-full min-h-0 bg-[#FAF7F2] dark:bg-[#19161D]">
+      {/* Toolbar */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-white dark:bg-[#221E27] border-b border-[#E5DFD6] dark:border-[#36303E]">
+        <div className="flex items-center gap-1">
+          {(
+            [
+              { id: 'select', label: 'Select (V)', icon: MousePointer2 },
+              { id: 'pen', label: 'Pen (P)', icon: PenTool },
+              { id: 'add-point', label: 'Add Node (A)', icon: PlusCircle },
+              { id: 'rect', label: 'Rect (R)', icon: Square },
+              { id: 'ellipse', label: 'Ellipse (O)', icon: Circle },
+              { id: 'pan', label: 'Pan (H)', icon: Hand },
+            ] as const
+          ).map((t) => {
+            const Icon = t.icon;
+            const active = tool === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setTool(t.id);
+                  if (t.id !== 'pen') setActivePenContourIdx(null);
+                }}
+                title={t.label}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D]'
+                    : 'text-[#655E6B] dark:text-[#ABA2B3] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">{t.label.split(' ')[0]}</span>
+              </button>
+            );
+          })}
+
+          <div className="w-px h-5 bg-[#E5DFD6] dark:bg-[#36303E] mx-1" />
+          <button type="button" onClick={handleUndo} disabled={undoStack.length === 0} title="Undo" className="p-1.5 rounded-lg text-[#655E6B] dark:text-[#ABA2B3] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632] disabled:opacity-35">
+            <Undo2 className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={handleRedo} disabled={redoStack.length === 0} title="Redo" className="p-1.5 rounded-lg text-[#655E6B] dark:text-[#ABA2B3] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632] disabled:opacity-35">
+            <Redo2 className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={() => setSvgImportOpen(true)} className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#655E6B] dark:text-[#ABA2B3] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632] whitespace-nowrap">
+            <Upload className="w-3.5 h-3.5" />
+            <span>Import SVG</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs">
+          <select
+            value={style.id}
+            onChange={(e) => onSelectStyle(e.target.value)}
+            aria-label="Active font style"
+            className="px-2.5 py-1.5 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E] text-xs font-medium"
+          >
+            {project.styles.map((st) => (
+              <option key={st.id} value={st.id}>{st.name} ({st.weightClass})</option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={onJumpToCharMap}
+            className="px-2.5 py-1.5 rounded-lg bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8] font-medium whitespace-nowrap"
+          >
+            Glyph “{glyph.char === ' ' ? 'space' : glyph.char}” · <span className="font-mono tabular-nums">{formatUnicodeHex(glyph.unicode)}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => setShowGrid((v) => !v)} title="Grid" className={`p-1.5 rounded-lg ${showGrid ? 'bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8]' : 'text-[#655E6B]'}`}>
+            <Grid className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={() => setSnapToGrid((v) => !v)} title="Snap" className={`p-1.5 rounded-lg ${snapToGrid ? 'bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8]' : 'text-[#655E6B]'}`}>
+            <Magnet className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={() => setFillMode((m) => (m === 'ghost' ? 'solid' : m === 'solid' ? 'outline' : 'ghost'))} className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium text-[#655E6B] dark:text-[#ABA2B3] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632] capitalize whitespace-nowrap">
+            <Eye className="w-3.5 h-3.5" />
+            <span>{fillMode}</span>
+          </button>
+          <div className="w-px h-5 bg-[#E5DFD6] dark:bg-[#36303E] mx-1" />
+          <button type="button" onClick={() => setZoom((z) => Math.max(0.15, Number((z * 0.85).toFixed(2))))} title="Zoom Out" className="p-1.5 rounded-lg text-[#655E6B] dark:text-[#ABA2B3] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632]">
+            <ZoomOut className="w-4 h-4" />
+          </button>
+          <span className="text-[11px] font-mono tabular-nums text-[#655E6B] dark:text-[#ABA2B3] w-11 text-center">{Math.round(zoom * 100)}%</span>
+          <button type="button" onClick={() => setZoom((z) => Math.min(2.8, Number((z * 1.18).toFixed(2))))} title="Zoom In" className="p-1.5 rounded-lg text-[#655E6B] dark:text-[#ABA2B3] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632]">
+            <ZoomIn className="w-4 h-4" />
+          </button>
+          <button type="button" onClick={fitToView} title="Fit View" className="p-1.5 rounded-lg text-[#655E6B] dark:text-[#ABA2B3] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632]">
+            <Maximize2 className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Workspace Split */}
+      <div className="flex-1 flex min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 relative">
+          <div className="flex-1 relative overflow-hidden">
+            <svg
+              ref={svgRef}
+              onWheel={handleWheel}
+              onPointerDown={handleCanvasPointerDown}
+              onPointerMove={handleCanvasPointerMove}
+              onPointerUp={handleCanvasPointerUp}
+              className={`w-full h-full touch-none select-none ${
+                tool === 'pan' ? 'cursor-grab active:cursor-grabbing' : tool === 'select' ? 'cursor-default' : 'cursor-crosshair'
+              }`}
+            >
+              {showGrid && (
+                <g>
+                  {Array.from({ length: 41 }, (_, i) => (i - 10) * gridMinorStep).map((gx) => (
+                    <line key={`gx-${gx}`} x1={pan.x + gx * zoom} y1={0} x2={pan.x + gx * zoom} y2={2400} stroke="currentColor" className="text-[#47334F] dark:text-[#EAE4F5]" strokeOpacity={gx % 100 === 0 ? 0.13 : 0.05} strokeWidth={1} />
+                  ))}
+                  {Array.from({ length: 35 }, (_, i) => (i - 10) * gridMinorStep).map((gy) => (
+                    <line key={`gy-${gy}`} x1={0} y1={pan.y - gy * zoom} x2={3200} y2={pan.y - gy * zoom} stroke="currentColor" className="text-[#47334F] dark:text-[#EAE4F5]" strokeOpacity={gy % 100 === 0 ? 0.13 : 0.05} strokeWidth={1} />
+                  ))}
+                </g>
+              )}
+
+              {showGuides &&
+                guideLines.map((g) => {
+                  const sy = pan.y - g.y * zoom;
+                  return (
+                    <g key={g.label}>
+                      <line x1={0} y1={sy} x2={3200} y2={sy} stroke={g.color} strokeOpacity={g.y === 0 ? 0.55 : 0.35} strokeWidth={g.y === 0 ? 1.5 : 1} strokeDasharray={g.dash || undefined} />
+                      <text x={14} y={sy - 5} fill={g.color} fillOpacity={0.8} fontSize={10} fontFamily="JetBrains Mono, monospace">
+                        {g.label} ({g.y})
+                      </text>
+                    </g>
+                  );
+                })}
+
+              {showGuides && (
+                <g>
+                  <line x1={pan.x} y1={0} x2={pan.x} y2={2400} stroke="#47334F" strokeOpacity={0.45} strokeWidth={1.25} />
+                  <line x1={pan.x + glyph.advanceWidth * zoom} y1={0} x2={pan.x + glyph.advanceWidth * zoom} y2={2400} stroke="#D9A9B5" strokeOpacity={0.85} strokeWidth={1.5} strokeDasharray="4 4" />
+                  <g
+                    transform={`translate(${pan.x + glyph.advanceWidth * zoom}, ${pan.y + 18})`}
+                    className="cursor-ew-resize"
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      dragRef.current = { kind: 'advance', startX: e.clientX, startAdvance: glyph.advanceWidth };
+                      (svgRef.current as Element)?.setPointerCapture(e.pointerId);
+                    }}
+                  >
+                    <rect x={-28} y={-9} width={56} height={18} rx={4} fill="#47334F" />
+                    <text x={0} y={3.5} textAnchor="middle" fill="#FFFFFF" fontSize={10} fontFamily="JetBrains Mono, monospace">
+                      {glyph.advanceWidth}
+                    </text>
+                  </g>
+                </g>
+              )}
+
+              <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom}, ${-zoom})`}>
+                {svgPathFontD && (
+                  <path
+                    d={svgPathFontD}

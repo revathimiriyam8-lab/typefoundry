@@ -94,3 +94,99 @@ export const FontValidation: React.FC<FontValidationProps> = ({
             <div className="p-4 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]">
               <div className="text-xs text-[#655E6B] dark:text-[#ABA2B3]">Errors</div>
               <div className="mt-1 font-display text-2xl font-semibold tabular-nums text-red-600 dark:text-red-400">
+                {report.summary.errors}
+              </div>
+              <div className="text-[11px] text-[#655E6B] dark:text-[#ABA2B3]">Export blockers</div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]">
+              <div className="text-xs text-[#655E6B] dark:text-[#ABA2B3]">Warnings</div>
+              <div className="mt-1 font-display text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+                {report.summary.warnings}
+              </div>
+              <div className="text-[11px] text-[#655E6B] dark:text-[#ABA2B3]">Recommended fixes</div>
+            </div>
+
+            <div className="p-4 rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]">
+              <div className="text-xs text-[#655E6B] dark:text-[#ABA2B3]">SFNT Tables Verified</div>
+              <div className="mt-1 font-display text-2xl font-semibold tabular-nums text-[#29252D] dark:text-[#F4EFE8]">
+                {report.tableTags.length}
+              </div>
+              <div className="text-[11px] font-mono truncate text-[#655E6B] dark:text-[#ABA2B3]">
+                {report.tableTags.join(', ') || 'None'}
+              </div>
+            </div>
+          </div>
+
+          {/* Filter Tabs */}
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] w-fit text-xs">
+            {['all', 'outlines', 'coverage', 'metrics', 'metadata', 'export'].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategoryFilter(cat)}
+                className={`px-3 py-1 rounded-md capitalize font-medium ${
+                  categoryFilter === cat
+                    ? 'bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8]'
+                    : 'text-[#655E6B] dark:text-[#ABA2B3]'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Issues List */}
+          <section className="rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] divide-y divide-[#E5DFD6] dark:divide-[#36303E]">
+            {filteredIssues.length === 0 ? (
+              <div className="p-10 text-center space-y-2">
+                <CheckCircle2 className="w-7 h-7 text-emerald-600 dark:text-emerald-400 mx-auto" />
+                <div className="font-semibold text-sm text-[#29252D] dark:text-[#F4EFE8]">
+                  All checks passed in this category
+                </div>
+                <p className="text-xs text-[#655E6B] dark:text-[#ABA2B3]">
+                  Outlines, metrics, naming tables, and round-trip OpenType binary parsing succeeded cleanly.
+                </p>
+              </div>
+            ) : (
+              filteredIssues.map((issue) => (
+                <div key={issue.id} className="px-5 py-4 flex items-start justify-between gap-4 text-xs">
+                  <div className="flex items-start gap-3">
+                    {issue.severity === 'error' ? (
+                      <XCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                    ) : issue.severity === 'warning' ? (
+                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    ) : (
+                      <Info className="w-4 h-4 text-[#47334F] dark:text-[#D9A9B5] shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      <div className="font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+                        {issue.title}
+                      </div>
+                      <p className="mt-0.5 text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed">
+                        {issue.detail}
+                      </p>
+                      <div className="mt-1 text-[11px] text-[#655E6B] dark:text-[#ABA2B3] capitalize">
+                        {issue.severity} · {issue.category}
+                      </div>
+                    </div>
+                  </div>
+                  {issue.glyphUnicode !== undefined && (
+                    <button
+                      type="button"
+                      onClick={() => onJumpToGlyph(issue.glyphUnicode!)}
+                      className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8] font-medium whitespace-nowrap shrink-0"
+                    >
+                      <span>Inspect “{issue.glyphChar}”</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </button>
+                  )}
+                </div>
+              ))
+            )}
+          </section>
+        </>
+      )}
+    </div>
+  );
+};

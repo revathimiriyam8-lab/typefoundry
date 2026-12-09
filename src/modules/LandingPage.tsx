@@ -252,3 +252,258 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 onEnterStudio('dashboard')
               )
             }
+            className="hover:text-[#47334F] dark:hover:text-[#F4EFE8] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            Workspace
+          </button>
+        </nav>
+
+        {/* Zone 3: Single Primary Action */}
+        <div className="flex items-center shrink-0">
+          {currentUser ? (
+            <button
+              type="button"
+              onClick={() => onEnterStudio('glyph-editor')}
+              className="px-4 py-2 text-xs font-medium rounded-lg bg-[#47334F] text-white hover:bg-[#392840] dark:bg-[#EAE4F5] dark:text-[#29252D] dark:hover:bg-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Launch Studio
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() =>
+                onRequireLogin('Sign in to access TypeFoundry Studio and save projects locally.', () =>
+                  onEnterStudio('glyph-editor')
+                )
+              }
+              className="px-4 py-2 text-xs font-medium rounded-lg bg-[#47334F] text-white hover:bg-[#392840] dark:bg-[#EAE4F5] dark:text-[#29252D] dark:hover:bg-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Sign In
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* HERO: Full-Bleed Edge-to-Edge 2-Column Split (gap-0, flush left to right) */}
+      <section
+        id="top"
+        className="w-full grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch border-b border-[#E5DFD6] dark:border-[#36303E]"
+      >
+        {/* Left Editorial Column */}
+        <div className="lg:col-span-6 flex flex-col justify-between bg-[#FAF7F2] dark:bg-[#19161D] border-b lg:border-b-0 lg:border-r border-[#E5DFD6] dark:border-[#36303E]">
+          <div className="px-6 sm:px-10 lg:px-12 py-12 lg:py-16 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-[#655E6B] dark:text-[#ABA2B3]">
+              <span>Font Design Studio · Local-First OpenType &amp; TrueType Environment</span>
+              <div className="flex items-center gap-4">
+                {currentUser ? (
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#655E6B] dark:text-[#ABA2B3] hover:text-[#29252D] dark:hover:text-[#F4EFE8] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                    title={`Signed in as ${currentUser.email}`}
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>{currentUser.name} · Sign Out</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onRequireLogin('Sign in or create a local designer account to continue.')
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-[#47334F] dark:text-[#D9A9B5] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span>Sign In</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onToggleTheme}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#47334F] dark:text-[#D9A9B5] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  {theme === 'light' ? (
+                    <>
+                      <Moon className="w-3.5 h-3.5" />
+                      <span>Dark Studio</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sun className="w-3.5 h-3.5" />
+                      <span>Ivory Studio</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <h1
+              className="font-display font-semibold tracking-tight text-[#29252D] dark:text-[#F4EFE8] leading-[1.06]"
+              style={{
+                fontSize: 'clamp(2.35rem, 4.1vw, 3.85rem)',
+                textWrap: 'balance',
+              }}
+            >
+              Design, space, and compile usable typefaces on your own machine.
+            </h1>
+
+            <p className="text-base text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed max-w-xl">
+              TypeFoundry brings together a precision cubic Bézier glyph editor, optical kerning
+              tables, live browser FontFace proofing, and real OTF, TTF, and WOFF compilation —
+              stored cleanly in local project folders with no database or external accounts.
+            </p>
+
+            <div className="pt-2 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                onClick={() =>
+                  guardAction('Sign in to open TypeFoundry Studio.', () =>
+                    onEnterStudio('glyph-editor')
+                  )
+                }
+                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium rounded-lg bg-[#47334F] text-white hover:bg-[#392840] dark:bg-[#EAE4F5] dark:text-[#29252D] dark:hover:bg-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>Open Font Studio</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  guardAction('Sign in to create a new typeface project.', () => {
+                    document.getElementById('start-project')?.scrollIntoView({ behavior: 'smooth' });
+                  })
+                }
+                className="px-5 py-3 text-sm font-medium rounded-lg border border-[#E5DFD6] dark:border-[#36303E] bg-white dark:bg-[#221E27] text-[#29252D] dark:text-[#F4EFE8] hover:bg-[#EAE4F5]/60 dark:hover:bg-[#362C42] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                New Typeface Project
+              </button>
+            </div>
+          </div>
+
+          {/* Flush Edge-to-Edge Active Specimen Strip inside Hero */}
+          <div className="w-full border-t border-[#E5DFD6] dark:border-[#36303E] bg-white dark:bg-[#221E27] px-6 sm:px-10 lg:px-12 py-5">
+            <div className="flex items-center justify-between gap-4 text-xs text-[#655E6B] dark:text-[#ABA2B3] mb-2">
+              <span>
+                Active Local Family ·{' '}
+                <strong className="font-medium text-[#29252D] dark:text-[#F4EFE8]">
+                  {activeProject?.name || 'Aurelia Sans'}
+                </strong>
+                {activeStyle ? ` (${activeStyle.name})` : ''}
+              </span>
+              <span className="font-mono tabular-nums">{storageRoot}</span>
+            </div>
+            <div
+              className="truncate text-[#29252D] dark:text-[#F4EFE8] leading-tight py-1"
+              style={{
+                fontFamily: `"${liveFontFamily}", "Fraunces", serif`,
+                fontSize: 'clamp(1.75rem, 2.6vw, 2.5rem)',
+              }}
+            >
+              Aurelia &amp; Vesper — ABCDEFG abcdefg 0123456789
+            </div>
+          </div>
+        </div>
+
+        {/* Right Full-Bleed Editorial Visual Column (flush to right edge, zero gap) */}
+        <div className="lg:col-span-6 relative min-h-[340px] lg:min-h-[540px] w-full bg-[#EAE4F5] dark:bg-[#221E27] overflow-hidden">
+          {!heroImgFailed ? (
+            <img
+              src={HERO_IMG}
+              alt="Independent typography foundry drafting table with printed serif specimen sheets, brass dividers, and drafting pen"
+              referrerPolicy="no-referrer"
+              onError={() => setHeroImgFailed(true)}
+              className="w-full h-full object-cover block"
+            />
+          ) : (
+            <div className="w-full h-full flex flex-col items-center justify-center p-10 bg-gradient-to-br from-[#EAE4F5] to-[#D9A9B5]/40 dark:from-[#362C42] dark:to-[#221E27] text-[#47334F] dark:text-[#F4EFE8]">
+              <span className="font-display text-7xl font-semibold">Aa</span>
+              <span className="mt-2 text-xs">TypeFoundry Studio</span>
+            </div>
+          )}
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#19161D]/85 via-[#19161D]/35 to-transparent px-6 sm:px-8 py-5 text-white">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-medium">Drafting outlines to compiled binaries</span>
+              <span className="font-mono tabular-nums text-white/80">
+                1000 UPM · Cubic Bézier · OTF / TTF / WOFF
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* FULL-WIDTH KPI STRIP: Flush Edge-to-Edge, Zero Gap Between Columns */}
+      <section
+        aria-label="Local Workspace Statistics"
+        className="w-full grid grid-cols-2 lg:grid-cols-4 gap-0 border-b border-[#E5DFD6] dark:border-[#36303E] bg-white dark:bg-[#221E27]"
+      >
+        {[
+          {
+            label: 'Local Typeface Families',
+            value: String(projects.length),
+            detail: 'Stored as JSON & SVG folders on disk',
+          },
+          {
+            label: 'Designed Vector Glyphs',
+            value: String(totalGlyphs),
+            detail: 'Closed cubic Bézier outlines ready to edit',
+          },
+          {
+            label: 'Configured Family Styles',
+            value: `${totalStyles} styles · ${totalKerning} pairs`,
+            detail: 'Weights, italics, and optical kerning',
+          },
+          {
+            label: 'Integrated Studio Modules',
+            value: '14 workspaces',
+            detail: 'From glyph drawing to binary validation',
+          },
+        ].map((metric, idx) => (
+          <div
+            key={metric.label}
+            className={`px-6 sm:px-8 py-6 border-[#E5DFD6] dark:border-[#36303E] ${
+              idx < 3 ? 'lg:border-r' : ''
+            } ${idx % 2 === 0 ? 'border-r lg:border-r' : ''} ${
+              idx < 2 ? 'border-b lg:border-b-0' : ''
+            }`}
+          >
+            <div className="text-xs text-[#655E6B] dark:text-[#ABA2B3]">{metric.label}</div>
+            <div className="mt-1.5 font-display text-2xl sm:text-3xl font-semibold tabular-nums text-[#29252D] dark:text-[#F4EFE8]">
+              {metric.value}
+            </div>
+            <div className="mt-1 text-xs text-[#655E6B] dark:text-[#ABA2B3]">{metric.detail}</div>
+          </div>
+        ))}
+      </section>
+
+      {/* SECTION 2: CAPABILITIES — Asymmetric Full-Bleed Bento Grid (gap-0 left to right) */}
+      <section id="capabilities" className="w-full border-b border-[#E5DFD6] dark:border-[#36303E]">
+        <div className="w-full px-6 sm:px-10 lg:px-12 py-10 border-b border-[#E5DFD6] dark:border-[#36303E] bg-[#FAF7F2] dark:bg-[#19161D] flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs text-[#655E6B] dark:text-[#ABA2B3] mb-1.5">
+              Core Engineering Modules
+            </p>
+            <h2
+              className="font-display text-2xl sm:text-4xl font-semibold tracking-tight text-[#29252D] dark:text-[#F4EFE8]"
+              style={{ textWrap: 'balance' }}
+            >
+              Every stage of typeface production in one workspace.
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={() =>
+              guardAction('Sign in to explore all 14 studio modules.', () =>
+                onEnterStudio('dashboard')
+              )
+            }
+            className="text-sm font-medium text-[#47334F] dark:text-[#D9A9B5] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            View all 14 modules →
+          </button>
+        </div>
+
+        {/* Asymmetric Flush 12-Column Grid */}
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-0 bg-white dark:bg-[#221E27]">
+          {CAPABILITIES.map((cap, idx) => {
+            const Icon = cap.icon;
+            const isLeft = idx === 0 || idx === 2;

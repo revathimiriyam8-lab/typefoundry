@@ -762,3 +762,257 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     type="button"
                     onClick={() =>
                       guardAction(`Sign in to open the specimen sheet for "${p.name}".`, () =>
+                        onOpenProject(p.id, 'specimen-generator')
+                      )
+                    }
+                    className="text-xs font-medium text-[#655E6B] dark:text-[#ABA2B3] hover:text-[#29252D] dark:hover:text-[#F4EFE8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Specimen Sheet
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      guardAction(`Sign in to edit "${p.name}" in TypeFoundry Studio.`, () =>
+                        onOpenProject(p.id, 'glyph-editor')
+                      )
+                    }
+                    className="px-4 py-2 text-xs font-medium rounded-lg bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8] hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Edit in Studio
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* SECTION 4: WORKFLOW, SPECIFICATIONS & QUICK-START FORM (Full-Bleed 2-Column Split, gap-0) */}
+      <section
+        id="workflow"
+        className="w-full grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch border-b border-[#E5DFD6] dark:border-[#36303E]"
+      >
+        {/* Left: Specimen Editorial Photo + Technical Deliverables */}
+        <div className="lg:col-span-6 flex flex-col border-b lg:border-b-0 lg:border-r border-[#E5DFD6] dark:border-[#36303E]">
+          <div className="min-h-[260px] lg:min-h-[340px] w-full bg-[#EAE4F5] dark:bg-[#221E27] overflow-hidden border-b border-[#E5DFD6] dark:border-[#36303E]">
+            {!specimenImgFailed ? (
+              <img
+                src={SPECIMEN_IMG}
+                alt="Printed typography specimen books and alphabet proof sheets arranged on travertine stone"
+                referrerPolicy="no-referrer"
+                onError={() => setSpecimenImgFailed(true)}
+                className="w-full h-full object-cover block"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center p-10 bg-[#EAE4F5] dark:bg-[#362C42]">
+                <span className="font-display text-4xl text-[#47334F] dark:text-[#F4EFE8]">
+                  Specimen Archive
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex-1 bg-white dark:bg-[#221E27] divide-y divide-[#E5DFD6] dark:divide-[#36303E]">
+            {DELIVERABLES.map((item) => (
+              <div
+                key={item.label}
+                className="px-6 sm:px-10 lg:px-12 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs"
+              >
+                <span className="font-semibold text-[#29252D] dark:text-[#F4EFE8] whitespace-nowrap">
+                  {item.label}
+                </span>
+                <span className="text-[#655E6B] dark:text-[#ABA2B3] sm:text-right">
+                  {item.value}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right: Quick-Start Typeface Creation Form */}
+        <div
+          id="start-project"
+          className="lg:col-span-6 px-6 sm:px-10 lg:px-12 py-12 lg:py-16 bg-[#FAF7F2] dark:bg-[#19161D] flex flex-col justify-center"
+        >
+          <p className="text-xs text-[#655E6B] dark:text-[#ABA2B3] mb-2">Start a Local Project</p>
+          <h2
+            className="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-[#29252D] dark:text-[#F4EFE8]"
+            style={{ textWrap: 'balance' }}
+          >
+            Create a new typeface and begin drawing immediately.
+          </h2>
+          <p className="mt-3 text-sm text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed max-w-xl">
+            Projects save straight to <span className="font-mono">{storageRoot}</span> with starter
+            metrics, SVG outline folders, and full undo support.
+          </p>
+
+          <form onSubmit={handleQuickCreate} className="mt-8 space-y-5 max-w-xl" noValidate>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="landing-family-name"
+                  className="block text-xs font-medium text-[#29252D] dark:text-[#F4EFE8] mb-1.5"
+                >
+                  Typeface Family Name
+                </label>
+                <input
+                  id="landing-family-name"
+                  type="text"
+                  required
+                  value={familyName}
+                  onChange={(e) => setFamilyName(e.target.value)}
+                  placeholder="e.g. Meridien Serif"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] text-[#29252D] dark:text-[#F4EFE8] focus:outline-none focus:border-[#47334F] dark:focus:border-[#D9A9B5]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="landing-designer-name"
+                  className="block text-xs font-medium text-[#29252D] dark:text-[#F4EFE8] mb-1.5"
+                >
+                  Designer Name
+                </label>
+                <input
+                  id="landing-designer-name"
+                  type="text"
+                  value={designer}
+                  onChange={(e) => setDesigner(e.target.value)}
+                  placeholder="Optional"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] text-[#29252D] dark:text-[#F4EFE8] focus:outline-none focus:border-[#47334F] dark:focus:border-[#D9A9B5]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="landing-classification"
+                  className="block text-xs font-medium text-[#29252D] dark:text-[#F4EFE8] mb-1.5"
+                >
+                  Classification
+                </label>
+                <select
+                  id="landing-classification"
+                  value={classification}
+                  onChange={(e) =>
+                    setClassification(e.target.value as FontProject['classification'])
+                  }
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] text-[#29252D] dark:text-[#F4EFE8] focus:outline-none focus:border-[#47334F]"
+                >
+                  <option value="Serif">Serif</option>
+                  <option value="Sans-Serif">Sans-Serif</option>
+                  <option value="Display">Display</option>
+                  <option value="Monospace">Monospace</option>
+                  <option value="Experimental">Experimental</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="landing-seed-template"
+                  className="block text-xs font-medium text-[#29252D] dark:text-[#F4EFE8] mb-1.5"
+                >
+                  Starter Glyph Set
+                </label>
+                <select
+                  id="landing-seed-template"
+                  value={seedTemplate}
+                  onChange={(e) =>
+                    setSeedTemplate(e.target.value as 'sans' | 'serif' | 'minimal')
+                  }
+                  className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] text-[#29252D] dark:text-[#F4EFE8] focus:outline-none focus:border-[#47334F]"
+                >
+                  <option value="serif">Serif Skeleton (78 glyphs)</option>
+                  <option value="sans">Sans-Serif Skeleton (78 glyphs)</option>
+                  <option value="minimal">Blank Canvas (Space + .notdef)</option>
+                </select>
+              </div>
+            </div>
+
+            {formError && (
+              <div
+                role="alert"
+                className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            {formSuccess && (
+              <div
+                role="status"
+                className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-[#EAE4F5] dark:bg-[#362C42] border border-[#47334F]/20 text-xs text-[#47334F] dark:text-[#F4EFE8]"
+              >
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{formSuccess}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-2 px-6 py-3 text-sm font-medium rounded-lg bg-[#47334F] text-white hover:bg-[#392840] dark:bg-[#EAE4F5] dark:text-[#29252D] dark:hover:bg-white disabled:opacity-60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <span>{submitting ? 'Creating Project…' : 'Create Typeface & Open Editor'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  guardAction('Sign in to import an existing .ttf or .otf font file.', () =>
+                    onEnterStudio('import-export')
+                  )
+                }
+                className="px-4 py-3 text-xs font-medium text-[#655E6B] dark:text-[#ABA2B3] hover:text-[#29252D] dark:hover:text-[#F4EFE8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Or import an existing .ttf / .otf file
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      {/* QUIET FULL-BLEED FOOTER */}
+      <footer className="w-full px-6 sm:px-10 lg:px-12 py-8 bg-white dark:bg-[#221E27] flex flex-wrap items-center justify-between gap-6 text-xs text-[#655E6B] dark:text-[#ABA2B3]">
+        <div className="flex items-center gap-4">
+          <span className="font-display text-base font-semibold text-[#47334F] dark:text-[#F4EFE8]">
+            TypeFoundry
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>Local-First Font Design Studio</span>
+        </div>
+
+        <nav className="flex flex-wrap items-center gap-5" aria-label="Studio Shortcuts">
+          {(
+            [
+              ['dashboard', 'Dashboard'],
+              ['glyph-editor', 'Glyph Editor'],
+              ['character-map', 'Character Map'],
+              ['typography-preview', 'Preview'],
+              ['import-export', 'Import & Export'],
+              ['documentation', 'Documentation'],
+            ] as Array<[StudioModule, string]>
+          ).map(([mod, label]) => (
+            <button
+              key={mod}
+              type="button"
+              onClick={() =>
+                guardAction(`Sign in to open ${label} in TypeFoundry Studio.`, () =>
+                  onEnterStudio(mod)
+                )
+              }
+              className="hover:text-[#29252D] dark:hover:text-[#F4EFE8] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+
+        <span className="font-mono tabular-nums">{storageRoot}</span>
+      </footer>
+    </div>
+  );
+};

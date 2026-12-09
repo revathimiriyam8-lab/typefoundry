@@ -507,3 +507,258 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {CAPABILITIES.map((cap, idx) => {
             const Icon = cap.icon;
             const isLeft = idx === 0 || idx === 2;
+            const isTopRow = idx < 2;
+            return (
+              <article
+                key={cap.num}
+                className={`${cap.span} px-6 sm:px-10 lg:px-12 py-10 flex flex-col justify-between gap-6 border-[#E5DFD6] dark:border-[#36303E] ${
+                  isLeft ? 'lg:border-r' : ''
+                } ${isTopRow ? 'border-b' : 'border-b lg:border-b-0'} ${
+                  idx === 1 || idx === 2
+                    ? 'bg-[#FAF7F2]/60 dark:bg-[#19161D]/60'
+                    : 'bg-white dark:bg-[#221E27]'
+                }`}
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="font-mono text-xs tabular-nums text-[#655E6B] dark:text-[#ABA2B3]">
+                      {cap.num}
+                    </span>
+                    <Icon className="w-4 h-4 text-[#47334F] dark:text-[#D9A9B5]" />
+                  </div>
+                  <h3 className="font-display text-2xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+                    {cap.title}
+                  </h3>
+                  <p className="text-sm text-[#655E6B] dark:text-[#ABA2B3] leading-relaxed max-w-2xl">
+                    {cap.description}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-[#E5DFD6] dark:border-[#36303E] flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs text-[#655E6B] dark:text-[#ABA2B3]">{cap.outcome}</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      guardAction(`Sign in to open ${cap.title}.`, () => onEnterStudio(cap.module))
+                    }
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#47334F] dark:text-[#D9A9B5] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>{cap.actionLabel}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Full-Bleed Architectural Photographic Strip — Edge to Edge */}
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch border-t border-[#E5DFD6] dark:border-[#36303E]">
+          <div className="lg:col-span-8 min-h-[260px] lg:min-h-[340px] bg-[#29252D] overflow-hidden">
+            {!metalImgFailed ? (
+              <img
+                src={METAL_IMG}
+                alt="Precision metal movable letterpress type blocks locked in a steel composing chase"
+                referrerPolicy="no-referrer"
+                onError={() => setMetalImgFailed(true)}
+                className="w-full h-full object-cover block"
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center p-10 bg-[#29252D] text-[#FAF7F2]">
+                <span className="font-display text-3xl">TYPE · FORM · CRAFT</span>
+              </div>
+            )}
+          </div>
+          <div className="lg:col-span-4 px-6 sm:px-10 py-10 bg-[#47334F] text-[#FAF7F2] flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <p className="text-xs text-[#D9A9B5]">Craft &amp; Precision</p>
+              <h3 className="font-display text-2xl font-semibold leading-snug">
+                Built on real font tables, not mock vector canvases.
+              </h3>
+              <p className="text-sm text-[#EAE4F5]/85 leading-relaxed">
+                Every glyph you draw compiles directly through OpenType path tables and zlib WOFF
+                packing, then round-trip parses to confirm valid contour winding, metrics, and
+                coverage before you download.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                guardAction('Sign in to inspect the Font Validator.', () =>
+                  onEnterStudio('validation')
+                )
+              }
+              className="self-start inline-flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-lg bg-[#FAF7F2] text-[#29252D] hover:bg-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Inspect Font Validator</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 3: LIVE INTERACTIVE SPECIMEN & LOCAL TYPEFACE LIBRARY (Full-Bleed, Zero Side Gaps) */}
+      <section id="typefaces" className="w-full border-b border-[#E5DFD6] dark:border-[#36303E]">
+        {/* Interactive Type Tester Header Bar */}
+        <div className="w-full px-6 sm:px-10 lg:px-12 py-8 bg-[#FAF7F2] dark:bg-[#19161D] border-b border-[#E5DFD6] dark:border-[#36303E] flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-xs text-[#655E6B] dark:text-[#ABA2B3] mb-1">
+              Interactive Proofing Bench
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+              Test the compiled local typefaces live.
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4">
+            {/* Family switcher segmented buttons */}
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E]">
+              {projects.map((p) => {
+                const isSelected = activeProject?.id === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() =>
+                      guardAction(`Sign in to switch and inspect "${p.name}".`, () =>
+                        onOpenProject(p.id)
+                      )
+                    }
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      isSelected
+                        ? 'bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D]'
+                        : 'text-[#655E6B] dark:text-[#ABA2B3] hover:text-[#29252D] dark:hover:text-[#F4EFE8]'
+                    }`}
+                  >
+                    {p.name}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label className="flex items-center gap-2.5 text-xs text-[#655E6B] dark:text-[#ABA2B3] whitespace-nowrap">
+              <span>Size</span>
+              <input
+                type="range"
+                min={24}
+                max={96}
+                value={sampleSize}
+                onChange={(e) => setSampleSize(Number(e.target.value))}
+                className="w-28 accent-[#47334F] dark:accent-[#D9A9B5]"
+              />
+              <span className="font-mono tabular-nums w-10 text-right">{sampleSize}px</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Full-Width Live Typeface Input Surface */}
+        <div className="w-full px-6 sm:px-10 lg:px-12 py-10 bg-white dark:bg-[#221E27] border-b border-[#E5DFD6] dark:border-[#36303E]">
+          <textarea
+            aria-label="Live typeface specimen input"
+            value={sampleText}
+            onChange={(e) => setSampleText(e.target.value)}
+            rows={2}
+            spellCheck={false}
+            style={{
+              fontFamily: `"${liveFontFamily}", "Fraunces", serif`,
+              fontSize: `${sampleSize}px`,
+              lineHeight: 1.18,
+            }}
+            className="w-full bg-transparent text-[#29252D] dark:text-[#F4EFE8] resize-none focus:outline-none"
+          />
+        </div>
+
+        {/* Flush Edge-to-Edge Vector Glyph Strip (gap-0, 12 columns across full screen) */}
+        {activeProject && activeStyle && (
+          <div className="w-full grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-0 bg-[#FAF7F2] dark:bg-[#19161D] border-b border-[#E5DFD6] dark:border-[#36303E]">
+            {SPECIMEN_GLYPHS.map((ch, idx) => {
+              const glyph = activeStyle.glyphs[String(ch.codePointAt(0))];
+              return (
+                <button
+                  key={ch}
+                  type="button"
+                  onClick={() =>
+                    guardAction(`Sign in to edit glyph "${ch}" in the Glyph Editor.`, () =>
+                      onEnterStudio('glyph-editor')
+                    )
+                  }
+                  title={`Edit glyph ${ch} in Glyph Editor`}
+                  className={`aspect-square p-4 flex flex-col items-center justify-between bg-[#FAF7F2] dark:bg-[#19161D] hover:bg-[#EAE4F5]/70 dark:hover:bg-[#362C42] transition-colors cursor-pointer border-[#E5DFD6] dark:border-[#36303E] ${
+                    idx < SPECIMEN_GLYPHS.length - 1 ? 'border-r' : ''
+                  } border-b lg:border-b-0`}
+                >
+                  <span className="self-end text-[10px] font-mono tabular-nums text-[#655E6B] dark:text-[#ABA2B3]">
+                    U+{ch.codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0')}
+                  </span>
+                  <div className="w-full flex-1 flex items-center justify-center text-[#29252D] dark:text-[#F4EFE8]">
+                    {glyph ? (
+                      <GlyphSvg
+                        contours={glyph.contours}
+                        advanceWidth={glyph.advanceWidth}
+                        metrics={activeProject.metrics}
+                      />
+                    ) : (
+                      <span className="font-display text-2xl opacity-35">{ch}</span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Flush Full-Bleed Typeface Project Cards (gap-0 hairline split) */}
+        <div className="w-full grid grid-cols-1 md:grid-cols-2 gap-0 bg-white dark:bg-[#221E27]">
+          {projects.map((p, idx) => (
+            <div
+              key={p.id}
+              className={`px-6 sm:px-10 lg:px-12 py-8 flex flex-col justify-between gap-5 border-[#E5DFD6] dark:border-[#36303E] ${
+                idx % 2 === 0 ? 'md:border-r' : ''
+              } ${idx < projects.length - 2 ? 'border-b' : 'border-b md:border-b-0'}`}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h3 className="font-display text-2xl font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+                    {p.name}
+                  </h3>
+                  <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#655E6B] dark:text-[#ABA2B3]">
+                    <span>{p.classification}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{p.designer}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">{p.glyphCount} glyphs</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">{p.styleCount} styles</span>
+                  </div>
+                </div>
+                <span className="text-xs font-mono tabular-nums text-[#655E6B] dark:text-[#ABA2B3]">
+                  v{p.version}
+                </span>
+              </div>
+
+              <div className="h-16 px-4 bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E] rounded-lg flex items-center gap-1.5 overflow-hidden text-[#29252D] dark:text-[#F4EFE8]">
+                {p.previewChars.map((ch) => {
+                  const sample = p.sampleGlyphs[ch];
+                  return (
+                    <div key={ch} className="h-12 w-10 shrink-0">
+                      {sample ? (
+                        <GlyphSvg
+                          contours={sample.contours}
+                          advanceWidth={sample.advanceWidth}
+                          metrics={p.metrics}
+                        />
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span className="text-xs text-[#655E6B] dark:text-[#ABA2B3]">
+                  Updated {new Date(p.updatedAt).toLocaleDateString()}
+                </span>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      guardAction(`Sign in to open the specimen sheet for "${p.name}".`, () =>

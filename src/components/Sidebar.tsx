@@ -115,3 +115,120 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
+              </option>
+            ))}
+          </select>
+          {activeProject && (
+            <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#655E6B] dark:text-[#ABA2B3] truncate">
+              <span className="truncate">{activeProject.classification}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {activeProject.styles.length} {activeProject.styles.length === 1 ? 'style' : 'styles'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">v{activeProject.version}</span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Navigation Groups */}
+      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-5" aria-label="Studio Modules">
+        <div className="space-y-0.5">
+          <button
+            type="button"
+            onClick={onReturnToLanding}
+            title={collapsed ? 'Landing Page' : undefined}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[#655E6B] dark:text-[#ABA2B3] hover:text-[#29252D] dark:hover:text-[#F4EFE8] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632] transition-colors whitespace-nowrap cursor-pointer"
+          >
+            <Home className="w-4 h-4 shrink-0 opacity-75" />
+            {!collapsed && <span className="truncate">Landing Page</span>}
+          </button>
+        </div>
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label}>
+            {!collapsed && (
+              <div className="px-2.5 mb-1.5 text-[11px] font-medium text-[#655E6B] dark:text-[#ABA2B3]">
+                {group.label}
+              </div>
+            )}
+            <div className="space-y-0.5">
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = activeModule === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onSelectModule(item.id)}
+                    title={collapsed ? item.label : undefined}
+                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#EAE4F5] dark:bg-[#362C42] text-[#47334F] dark:text-[#F4EFE8]'
+                        : 'text-[#655E6B] dark:text-[#ABA2B3] hover:text-[#29252D] dark:hover:text-[#F4EFE8] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632]'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-4 h-4 shrink-0 ${
+                        active ? 'text-[#47334F] dark:text-[#D9A9B5]' : 'opacity-75'
+                      }`}
+                    />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Bottom Controls: Signed-in Account, Theme Toggle & Collapse */}
+      <div className="p-2.5 border-t border-[#E5DFD6] dark:border-[#36303E] space-y-1.5">
+        {currentUser && (
+          <div className="flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]">
+            {!collapsed && (
+              <div className="min-w-0">
+                <div className="text-[11px] font-semibold text-[#29252D] dark:text-[#F4EFE8] truncate">
+                  {currentUser.name}
+                </div>
+                <div className="text-[10px] text-[#655E6B] dark:text-[#ABA2B3] truncate">
+                  {currentUser.email}
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Sign Out"
+              aria-label="Sign Out"
+              className="p-1.5 rounded-md text-[#655E6B] dark:text-[#ABA2B3] hover:text-[#29252D] dark:hover:text-[#F4EFE8] hover:bg-black/5 dark:hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between gap-1">
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="flex-1 flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-xs font-medium text-[#655E6B] dark:text-[#ABA2B3] hover:text-[#29252D] dark:hover:text-[#F4EFE8] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632] transition-colors whitespace-nowrap"
+            title={theme === 'light' ? 'Switch to Dark Studio' : 'Switch to Ivory Studio'}
+          >
+            {theme === 'light' ? <Moon className="w-4 h-4 shrink-0" /> : <Sun className="w-4 h-4 shrink-0" />}
+            {!collapsed && <span>{theme === 'light' ? 'Dark Mode' : 'Ivory Mode'}</span>}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            className="p-2 rounded-lg text-[#655E6B] dark:text-[#ABA2B3] hover:text-[#29252D] dark:hover:text-[#F4EFE8] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632] transition-colors shrink-0"
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+};

@@ -521,3 +521,264 @@ function buildSansGlyphSet(serif = false): Record<string, GlyphData> {
     ),
 
     // 3
+    makeGlyph('3', 570,
+      `M 284 712 C 414 712 498 638 498 526 C 498 444 452 388 380 366 ` +
+        `C 464 344 518 282 518 190 C 518 68 422 -12 284 -12 C 154 -12 68 58 52 170 ` +
+        `L 136 188 C 148 110 202 66 284 66 C 374 66 430 116 430 194 C 430 278 374 326 276 326 ` +
+        `L 216 326 L 216 398 L 274 398 C 360 398 412 444 412 518 C 412 588 362 634 282 634 ` +
+        `C 204 634 154 590 144 522 L 62 538 C 78 644 162 712 284 712 Z`
+    ),
+
+    // 4
+    makeGlyph('4', 600,
+      `M 366 0 L 366 164 L 44 164 L 44 236 L 352 ${cap} L 450 ${cap} L 450 240 L 552 240 L 552 164 ` +
+        `L 450 164 L 450 0 Z ` +
+        `M 134 240 L 366 240 L 366 576 Z`
+    ),
+
+    // 5
+    makeGlyph('5', 570,
+      `M 290 468 C 424 468 518 378 518 232 C 518 82 420 -12 278 -12 C 154 -12 70 54 52 166 ` +
+        `L 136 184 C 150 108 202 66 278 66 C 370 66 430 130 430 232 C 430 332 370 392 278 392 ` +
+        `C 214 392 166 364 140 318 L 66 334 L 106 ${cap} L 484 ${cap} L 484 622 L 176 622 L 152 426 ` +
+        `C 188 454 236 468 290 468 Z`
+    ),
+
+    // 6
+    makeGlyph('6', 590,
+      `M 326 712 C 418 712 484 674 516 604 L 440 564 C 418 610 378 634 324 634 ` +
+        `C 208 634 144 532 142 364 C 180 416 240 446 312 446 C 444 446 532 356 532 220 ` +
+        `C 532 76 436 -12 300 -12 C 148 -12 58 106 58 328 C 58 574 166 712 326 712 Z ` +
+        `M 300 66 C 388 66 444 128 444 218 C 444 310 388 372 300 372 C 212 372 154 310 154 218 ` +
+        `C 154 128 212 66 300 66 Z`
+    ),
+
+    // 7
+    makeGlyph('7', 550,
+      `M 60 ${cap} L 504 ${cap} L 504 624 L 222 0 L 128 0 L 408 622 L 60 622 Z`
+    ),
+
+    // 8
+    makeGlyph('8', 590,
+      `M 295 712 C 420 712 504 638 504 528 C 504 448 458 394 394 368 ` +
+        `C 474 342 526 278 526 186 C 526 64 430 -12 295 -12 C 160 -12 64 64 64 186 ` +
+        `C 64 278 116 342 196 368 C 132 394 86 448 86 528 C 86 638 170 712 295 712 Z ` +
+        `M 295 404 C 370 404 418 450 418 520 C 418 590 370 636 295 636 C 220 636 172 590 172 520 ` +
+        `C 172 450 220 404 295 404 Z ` +
+        `M 295 64 C 384 64 438 116 438 194 C 438 274 384 328 295 328 C 206 328 152 274 152 194 ` +
+        `C 152 116 206 64 295 64 Z`
+    ),
+
+    // 9
+    makeGlyph('9', 590,
+      `M 264 -12 C 172 -12 106 26 74 96 L 150 136 C 172 90 212 66 266 66 ` +
+        `C 382 66 446 168 448 336 C 410 284 350 254 278 254 C 146 254 58 344 58 480 ` +
+        `C 58 624 154 712 290 712 C 442 712 532 594 532 372 C 532 126 424 -12 264 -12 Z ` +
+        `M 290 634 C 202 634 146 572 146 482 C 146 390 202 328 290 328 C 378 328 436 390 436 482 ` +
+        `C 436 572 378 634 290 634 Z`
+    ),
+
+    // --- CORE PUNCTUATION ---
+
+    // .
+    makeGlyph('.', 260, [createEllipseContour(130, 56, 56, 56, false)]),
+
+    // ,
+    makeGlyph(',', 260, [
+      ...svgPathToContours(`M 84 110 L 182 110 L 182 -8 L 106 -140 L 58 -120 L 114 -4 L 84 -4 Z`),
+    ]),
+
+    // :
+    makeGlyph(':', 260, [
+      createEllipseContour(130, 56, 54, 54, false),
+      createEllipseContour(130, 408, 54, 54, false),
+    ]),
+
+    // ;
+    makeGlyph(';', 260, [
+      createEllipseContour(130, 408, 54, 54, false),
+      ...svgPathToContours(`M 84 110 L 182 110 L 182 -8 L 106 -140 L 58 -120 L 114 -4 L 84 -4 Z`),
+    ]),
+
+    // !
+    makeGlyph('!', 280, [
+      createRectContour(98, 178, 84, 522),
+      createEllipseContour(140, 56, 54, 54, false),
+    ]),
+
+    // ?
+    makeGlyph('?', 530, [
+      ...svgPathToContours(
+        `M 222 192 L 302 192 L 302 252 C 302 308 332 342 386 382 C 446 426 476 472 476 540 ` +
+          `C 476 644 394 712 274 712 C 154 712 76 646 58 544 L 142 528 C 154 596 202 636 272 636 ` +
+          `C 344 636 390 598 390 540 C 390 492 366 462 310 420 C 246 372 222 326 222 252 Z`
+      ),
+      createEllipseContour(262, 56, 54, 54, false),
+    ]),
+
+    // -
+    makeGlyph('-', 380, [createRectContour(68, 232, 244, 72)]),
+
+    // +
+    makeGlyph('+', 560, [
+      createRectContour(244, 96, 72, 420),
+      createRectContour(70, 270, 420, 72),
+    ]),
+
+    // =
+    makeGlyph('=', 560, [
+      createRectContour(70, 354, 420, 72),
+      createRectContour(70, 186, 420, 72),
+    ]),
+
+    // /
+    makeGlyph('/', 420, `M 326 ${cap} L 408 ${cap} L 106 -64 L 24 -64 Z`),
+
+    // (
+    makeGlyph('(', 330,
+      `M 226 -110 L 296 -74 C 218 46 178 178 178 310 C 178 442 218 574 296 694 L 226 730 ` +
+        `C 132 606 86 466 86 310 C 86 154 132 14 226 -110 Z`
+    ),
+
+    // )
+    makeGlyph(')', 330,
+      `M 104 -110 L 34 -74 C 112 46 152 178 152 310 C 152 442 112 574 34 694 L 104 730 ` +
+        `C 198 606 244 466 244 310 C 244 154 198 14 104 -110 Z`
+    ),
+
+    // '
+    makeGlyph("'", 220, [createRectContour(74, 474, 72, 226)]),
+
+    // "
+    makeGlyph('"', 360, [
+      createRectContour(74, 474, 72, 226),
+      createRectContour(214, 474, 72, 226),
+    ]),
+
+    // &
+    makeGlyph('&', 690,
+      `M 588 0 L 492 0 L 444 58 C 392 10 326 -12 252 -12 C 122 -12 48 64 48 172 ` +
+        `C 48 260 98 326 196 374 C 148 424 128 474 128 534 C 128 638 206 712 314 712 ` +
+        `C 416 712 486 644 486 550 C 486 468 438 408 330 354 L 440 220 C 464 264 478 310 486 360 ` +
+        `L 562 346 C 550 278 528 214 494 158 L 622 0 Z ` +
+        `M 312 642 C 250 642 208 598 208 538 C 208 492 228 456 278 412 C 364 456 406 496 406 552 ` +
+        `C 406 606 368 642 312 642 Z ` +
+        `M 258 62 C 314 62 362 82 398 120 L 244 310 C 166 272 134 230 134 172 C 134 104 184 62 258 62 Z`
+    ),
+  ];
+
+  const map: Record<string, GlyphData> = {};
+  for (const g of glyphs) {
+    map[String(g.unicode)] = g;
+  }
+  return map;
+}
+
+/** Derive a transformed style variant (Bold, Italic, Light) cleanly from base glyphs. */
+export function deriveStyleGlyphs(
+  sourceGlyphs: Record<string, GlyphData>,
+  opts: { weightOffset?: number; slantDeg?: number; scaleX?: number }
+): Record<string, GlyphData> {
+  const out: Record<string, GlyphData> = {};
+  for (const [k, glyph] of Object.entries(sourceGlyphs)) {
+    const newContours = transformContours(glyph.contours, {
+      weightOffset: opts.weightOffset ?? 0,
+      slantDeg: opts.slantDeg ?? 0,
+      scaleX: opts.scaleX ?? 1,
+      pivotY: 250,
+    });
+    const extraWidth = Math.round((opts.weightOffset ?? 0) * 1.5);
+    const newAdvance = Math.max(
+      glyph.unicode === 32 ? 220 : 180,
+      Math.round(glyph.advanceWidth * (opts.scaleX ?? 1) + extraWidth)
+    );
+    const bbox = computeContoursBBox(newContours);
+    out[k] = {
+      ...glyph,
+      advanceWidth: newAdvance,
+      leftSideBearing: newContours.length > 0 ? bbox.xMin : 0,
+      rightSideBearing: newContours.length > 0 ? Math.max(0, newAdvance - bbox.xMax) : 0,
+      contours: newContours,
+    };
+  }
+  return out;
+}
+
+const DEFAULT_KERNING: Array<[string, string, number]> = [
+  ['A', 'V', -65],
+  ['A', 'W', -50],
+  ['A', 'T', -60],
+  ['A', 'Y', -70],
+  ['A', 'v', -30],
+  ['F', 'A', -55],
+  ['F', 'o', -25],
+  ['L', 'T', -65],
+  ['L', 'V', -55],
+  ['L', 'Y', -65],
+  ['P', 'A', -60],
+  ['P', '.', -80],
+  ['T', 'A', -60],
+  ['T', 'o', -55],
+  ['T', 'e', -50],
+  ['T', 'a', -50],
+  ['T', 'r', -45],
+  ['V', 'A', -65],
+  ['V', 'a', -45],
+  ['V', 'e', -45],
+  ['V', 'o', -45],
+  ['W', 'A', -50],
+  ['W', 'a', -35],
+  ['W', 'e', -35],
+  ['W', 'o', -35],
+  ['Y', 'A', -70],
+  ['Y', 'a', -55],
+  ['Y', 'e', -55],
+  ['Y', 'o', -55],
+  ['f', 'i', -15],
+  ['r', 'n', -10],
+  ['r', '.', -55],
+  ['v', 'o', -20],
+  ['w', 'o', -18],
+];
+
+function makeKerningPairs(): KerningPair[] {
+  return DEFAULT_KERNING.map(([left, right, value]) => ({
+    id: createId('kern'),
+    left,
+    right,
+    value,
+  }));
+}
+
+export function createStarterProjects(): FontProject[] {
+  const now = new Date().toISOString();
+
+  // Project 1: Aurelia Sans (Regular + Bold + Italic)
+  const sansRegularGlyphs = buildSansGlyphSet(false);
+  const sansBoldGlyphs = deriveStyleGlyphs(sansRegularGlyphs, { weightOffset: 24, scaleX: 1.03 });
+  const sansItalicGlyphs = deriveStyleGlyphs(sansRegularGlyphs, { slantDeg: 11 });
+
+  const aureliaStyles: FontStyleVariant[] = [
+    {
+      id: 'aurelia-regular',
+      name: 'Regular',
+      weightClass: 400,
+      widthClass: 5,
+      italic: false,
+      italicAngle: 0,
+      glyphs: sansRegularGlyphs,
+      kerning: makeKerningPairs(),
+    },
+    {
+      id: 'aurelia-bold',
+      name: 'Bold',
+      weightClass: 700,
+      widthClass: 5,
+      italic: false,
+      italicAngle: 0,
+      glyphs: sansBoldGlyphs,
+      kerning: makeKerningPairs(),
+    },
+    {
+      id: 'aurelia-italic',
+      name: 'Italic',

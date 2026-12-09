@@ -124,3 +124,128 @@ export const TypographyPreview: React.FC<TypographyPreviewProps> = ({
             />
           </div>
 
+          <div>
+            <div className="flex justify-between mb-1">
+              <span className="text-[#655E6B] dark:text-[#ABA2B3]">Letter Spacing</span>
+              <span className="font-mono tabular-nums">{letterSpacing.toFixed(2)}em</span>
+            </div>
+            <input
+              type="range"
+              min={-0.08}
+              max={0.25}
+              step={0.01}
+              value={letterSpacing}
+              onChange={(e) => setLetterSpacing(Number(e.target.value))}
+              className="w-full accent-[#47334F]"
+            />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                ['left', AlignLeft],
+                ['center', AlignCenter],
+                ['right', AlignRight],
+              ] as const
+            ).map(([dir, Icon]) => (
+              <button
+                key={dir}
+                type="button"
+                onClick={() => setAlign(dir)}
+                className={`p-2 rounded-lg border ${
+                  align === dir
+                    ? 'bg-[#EAE4F5] dark:bg-[#362C42] border-[#47334F] text-[#47334F] dark:text-[#F4EFE8]'
+                    : 'bg-[#FAF7F2] dark:bg-[#19161D] border-[#E5DFD6] dark:border-[#36303E] text-[#655E6B]'
+                }`}
+                aria-label={`Align ${dir}`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            {COLOR_SWATCHES.map((sw) => (
+              <button
+                key={sw.label}
+                type="button"
+                title={sw.label}
+                onClick={() => {
+                  setBgColor(sw.bg);
+                  setFgColor(sw.fg);
+                }}
+                className="w-6 h-6 rounded-md border border-[#E5DFD6] dark:border-[#36303E] flex items-center justify-center text-[10px] font-semibold"
+                style={{ backgroundColor: sw.bg, color: sw.fg }}
+              >
+                Aa
+              </button>
+            ))}
+            <input
+              type="color"
+              value={fgColor}
+              onChange={(e) => setFgColor(e.target.value)}
+              title="Foreground Ink Color"
+              className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
+            />
+            <input
+              type="color"
+              value={bgColor}
+              onChange={(e) => setBgColor(e.target.value)}
+              title="Background Paper Color"
+              className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Live Preview Canvas */}
+      <div
+        className="flex-1 w-full overflow-y-auto p-5 transition-colors"
+        style={{ backgroundColor: bgColor, color: fgColor }}
+      >
+        <div className="w-full">
+          {viewMode === 'editor' ? (
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={7}
+              spellCheck={false}
+              style={{
+                fontFamily: `"${liveFontFamily}", serif`,
+                fontSize: `${fontSize}px`,
+                lineHeight,
+                letterSpacing: `${letterSpacing}em`,
+                textAlign: align,
+                color: fgColor,
+                fontKerning: 'normal',
+              }}
+              className="w-full bg-transparent resize-none focus:outline-none"
+            />
+          ) : (
+            <div className="space-y-6">
+              {waterfallSizes.map((sz) => (
+                <div key={sz} className="pb-4 border-b border-current/10">
+                  <div className="text-[11px] font-mono tabular-nums opacity-55 mb-1">
+                    {sz}px · {style.name}
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: `"${liveFontFamily}", serif`,
+                      fontSize: `${sz}px`,
+                      lineHeight,
+                      letterSpacing: `${letterSpacing}em`,
+                      textAlign: align,
+                      fontKerning: 'normal',
+                    }}
+                  >
+                    {text.split('\n')[0] || 'The quick brown fox jumps over the lazy dog.'}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};

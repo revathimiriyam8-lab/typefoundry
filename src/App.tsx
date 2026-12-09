@@ -501,3 +501,171 @@ export default function App() {
                 <Dashboard
                   projects={projects}
                   activeProject={activeProject}
+                  storageRoot={storageRoot}
+                  onOpenNewModal={() => setNewModalOpen(true)}
+                  onOpenProject={(id, mod) => openProjectById(id, mod)}
+                  onNavigate={setActiveModule}
+                />
+              )}
+              {activeModule === 'projects' && (
+                <ProjectManager
+                  projects={projects}
+                  activeProject={activeProject}
+                  onOpenNewModal={() => setNewModalOpen(true)}
+                  onSwitchProject={(id) => openProjectById(id)}
+                  onUpdateProject={mutateActiveProject}
+                  onSaveProject={handleSaveProject}
+                  onDuplicateProject={async (srcId, name) => {
+                    const dup = await createProject({
+                      mode: 'duplicate',
+                      sourceProjectId: srcId,
+                      name,
+                    });
+                    await refreshProjectList();
+                    setActiveProject(dup);
+                    setHasUnsavedChanges(false);
+                  }}
+                  onDeleteProject={async (id) => {
+                    await deleteProject(id);
+                    const nextList = await refreshProjectList();
+                    if (activeProject.id === id && nextList[0]) {
+                      await openProjectById(nextList[0].id);
+                    }
+                  }}
+                  onImportProjectJson={async (proj) => {
+                    const imported = await createProject({ mode: 'import-json', project: proj });
+                    await refreshProjectList();
+                    setActiveProject(imported);
+                    setHasUnsavedChanges(false);
+                  }}
+                  onProjectRestored={(restored) => {
+                    setActiveProject(restored);
+                    setHasUnsavedChanges(false);
+                    refreshProjectList();
+                  }}
+                />
+              )}
+              {activeModule === 'glyph-editor' && (
+                <GlyphEditor
+                  project={activeProject}
+                  style={activeStyle}
+                  selectedUnicode={selectedUnicode}
+                  onSelectUnicode={setSelectedUnicode}
+                  onSelectStyle={handleSelectStyle}
+                  onUpdateGlyph={handleUpdateGlyph}
+                  onJumpToCharMap={() => setActiveModule('character-map')}
+                />
+              )}
+              {activeModule === 'character-map' && (
+                <CharacterMap
+                  project={activeProject}
+                  style={activeStyle}
+                  selectedUnicode={selectedUnicode}
+                  onSelectAndEditGlyph={(u) => {
+                    setSelectedUnicode(u);
+                    setActiveModule('glyph-editor');
+                  }}
+                  onCreateGlyph={handleUpdateGlyph}
+                />
+              )}
+              {activeModule === 'family-manager' && (
+                <FamilyManager
+                  project={activeProject}
+                  onUpdateProject={mutateActiveProject}
+                  onEditStyle={(styleId) => {
+                    handleSelectStyle(styleId);
+                    setActiveModule('glyph-editor');
+                  }}
+                />
+              )}
+              {activeModule === 'spacing-kerning' && (
+                <SpacingKerning
+                  project={activeProject}
+                  style={activeStyle}
+                  onUpdateGlyph={handleUpdateGlyph}
+                  onUpdateKerning={handleUpdateKerning}
+                />
+              )}
+              {activeModule === 'typography-preview' && (
+                <TypographyPreview
+                  project={activeProject}
+                  style={activeStyle}
+                  liveFontFamily={liveFontFamily}
+                  onSelectStyle={handleSelectStyle}
+                />
+              )}
+              {activeModule === 'metrics-editor' && (
+                <MetricsEditor
+                  project={activeProject}
+                  style={activeStyle}
+                  onUpdateMetrics={handleUpdateMetrics}
+                />
+              )}
+              {activeModule === 'variable-studio' && (
+                <VariableStudio
+                  project={activeProject}
+                  style={activeStyle}
+                  onUpdateProject={mutateActiveProject}
+                />
+              )}
+              {activeModule === 'pairing-lab' && (
+                <PairingLab
+                  projects={projects}
+                  activeProject={activeProject}
+                  onUpdateProject={mutateActiveProject}
+                />
+              )}
+              {activeModule === 'specimen-generator' && (
+                <SpecimenGenerator
+                  project={activeProject}
+                  style={activeStyle}
+                  liveFontFamily={liveFontFamily}
+                />
+              )}
+              {activeModule === 'import-export' && (
+                <ImportExportStudio
+                  project={activeProject}
+                  style={activeStyle}
+                  onSelectStyle={handleSelectStyle}
+                  onProjectImported={async (imported) => {
+                    await refreshProjectList();
+                    setActiveProject(imported);
+                    setHasUnsavedChanges(false);
+                    setSelectedUnicode(65);
+                  }}
+                />
+              )}
+              {activeModule === 'validation' && (
+                <FontValidation
+                  project={activeProject}
+                  style={activeStyle}
+                  onJumpToGlyph={(u) => {
+                    setSelectedUnicode(u);
+                    setActiveModule('glyph-editor');
+                  }}
+                />
+              )}
+              {activeModule === 'documentation' && <Documentation />}
+            </>
+          )}
+        </main>
+      </div>
+
+      <NewProjectModal
+        open={newModalOpen}
+        onClose={() => setNewModalOpen(false)}
+        onCreate={handleCreateProject}
+      />
+
+      <AuthModal
+        open={authModalOpen}
+        reason={authModalReason}
+        onClose={() => {
+          setAuthModalOpen(false);
+          pendingAuthActionRef.current = null;
+        }}
+        onAuthenticated={handleAuthenticated}
+      />
+    </div>
+  );
+}

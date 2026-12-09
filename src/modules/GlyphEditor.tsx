@@ -770,3 +770,261 @@ export const GlyphEditor: React.FC<GlyphEditorProps> = ({
                 {svgPathFontD && (
                   <path
                     d={svgPathFontD}
+                    fill={fillMode === 'outline' ? 'none' : 'currentColor'}
+                    fillOpacity={fillMode === 'solid' ? 0.92 : fillMode === 'ghost' ? 0.14 : 0}
+                    fillRule="nonzero"
+                    stroke={fillMode === 'solid' ? 'none' : 'currentColor'}
+                    strokeWidth={1.6 / zoom}
+                    className="text-[#29252D] dark:text-[#F4EFE8]"
+                  />
+                )}
+              </g>
+
+              {shapePreview && (() => {
+                const p1 = fontToScreen(shapePreview.origin);
+                const p2 = fontToScreen(shapePreview.current);
+                const x = Math.min(p1.x, p2.x);
+                const y = Math.min(p1.y, p2.y);
+                const w = Math.abs(p2.x - p1.x);
+                const h = Math.abs(p2.y - p1.y);
+                return shapePreview.tool === 'rect' ? (
+                  <rect x={x} y={y} width={w} height={h} fill="#EAE4F5" fillOpacity={0.35} stroke="#47334F" strokeWidth={1.5} strokeDasharray="4 3" />
+                ) : (
+                  <ellipse cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} fill="#EAE4F5" fillOpacity={0.35} stroke="#47334F" strokeWidth={1.5} strokeDasharray="4 3" />
+                );
+              })()}
+
+              {hoverCurveHit && (
+                <circle cx={fontToScreen(hoverCurveHit.point).x} cy={fontToScreen(hoverCurveHit.point).y} r={6} fill="#D9A9B5" stroke="#47334F" strokeWidth={2} pointerEvents="none" />
+              )}
+
+              {fillMode !== 'solid' &&
+                glyph.contours.map((contour, ci) => (
+                  <g key={contour.id}>
+                    {contour.points.map((pt, pi) => {
+                      const sp = fontToScreen(pt);
+                      const isSelected = selection?.contourIndex === ci && selection?.pointId === pt.id;
+                      const hIn = pt.handleIn ? fontToScreen({ x: pt.x + pt.handleIn.x, y: pt.y + pt.handleIn.y }) : null;
+                      const hOut = pt.handleOut ? fontToScreen({ x: pt.x + pt.handleOut.x, y: pt.y + pt.handleOut.y }) : null;
+
+                      const startHandle = (which: 'in' | 'out') => (e: React.PointerEvent) => {
+                        e.stopPropagation();
+                        if (tool !== 'select') return;
+                        setSelection({ contourIndex: ci, pointId: pt.id });
+                        preDragContoursRef.current = cloneContours(glyph.contours);
+                        dragRef.current = { kind: 'handle', contourIndex: ci, pointId: pt.id, which, moved: false };
+                        (svgRef.current as Element)?.setPointerCapture(e.pointerId);
+                      };
+
+                      const startPoint = (e: React.PointerEvent) => {
+                        e.stopPropagation();
+                        if (tool === 'pen' && activePenContourIdx === ci && pi === 0) {
+                          const next = cloneContours(glyph.contours);
+                          next[ci].closed = true;
+                          commitContours(next, true);
+                          setActivePenContourIdx(null);
+                          return;
+                        }
+                        setSelection({ contourIndex: ci, pointId: pt.id });
+                        if (tool === 'select') {
+                          preDragContoursRef.current = cloneContours(glyph.contours);
+                          dragRef.current = { kind: 'point', contourIndex: ci, pointId: pt.id, moved: false };
+                          (svgRef.current as Element)?.setPointerCapture(e.pointerId);
+                        }
+                      };
+
+                      return (
+                        <g key={pt.id}>
+                          {hIn && (
+                            <>
+                              <line x1={sp.x} y1={sp.y} x2={hIn.x} y2={hIn.y} stroke="#D9A9B5" strokeWidth={1.25} />
+                              <circle cx={hIn.x} cy={hIn.y} r={4.5} fill="#FAF7F2" stroke="#B97B8E" strokeWidth={1.75} className="cursor-pointer" onPointerDown={startHandle('in')} />
+                            </>
+                          )}
+                          {hOut && (
+                            <>
+                              <line x1={sp.x} y1={sp.y} x2={hOut.x} y2={hOut.y} stroke="#D9A9B5" strokeWidth={1.25} />
+                              <circle cx={hOut.x} cy={hOut.y} r={4.5} fill="#FAF7F2" stroke="#B97B8E" strokeWidth={1.75} className="cursor-pointer" onPointerDown={startHandle('out')} />
+                            </>
+                          )}
+                          {pt.type === 'corner' ? (
+                            <rect
+                              x={sp.x - (isSelected ? 5.5 : 4.2)}
+                              y={sp.y - (isSelected ? 5.5 : 4.2)}
+                              width={isSelected ? 11 : 8.4}
+                              height={isSelected ? 11 : 8.4}
+                              rx={1.5}
+                              fill={isSelected ? '#47334F' : pi === 0 ? '#EAE4F5' : '#FFFFFF'}
+                              stroke="#47334F"
+                              strokeWidth={isSelected ? 2 : 1.6}
+                              className="cursor-move"
+                              onPointerDown={startPoint}
+                            />
+                          ) : (
+                            <circle
+                              cx={sp.x}
+                              cy={sp.y}
+                              r={isSelected ? 6 : 4.5}
+                              fill={isSelected ? '#47334F' : pi === 0 ? '#EAE4F5' : '#FFFFFF'}
+                              stroke="#47334F"
+                              strokeWidth={isSelected ? 2 : 1.6}
+                              className="cursor-move"
+                              onPointerDown={startPoint}
+                            />
+                          )}
+                        </g>
+                      );
+                    })}
+                  </g>
+                ))}
+            </svg>
+
+            <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-3 px-3 py-1.5 rounded-lg bg-white/90 dark:bg-[#221E27]/90 border border-[#E5DFD6] dark:border-[#36303E] text-[11px] text-[#655E6B] dark:text-[#ABA2B3]">
+              <span className="font-mono tabular-nums text-[#29252D] dark:text-[#F4EFE8]">
+                X {cursorFont.x} · Y {cursorFont.y}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {tool === 'pen'
+                  ? 'Click for corner, drag for Bézier handles, click start node to close'
+                  : tool === 'add-point'
+                  ? 'Click any path segment to subdivide via de Casteljau'
+                  : tool === 'rect' || tool === 'ellipse'
+                  ? 'Drag to draw outer contour · Shift draws counter hole'
+                  : 'Drag anchors or rose handles · Arrows nudge selected node'}
+              </span>
+            </div>
+          </div>
+
+          <div className="shrink-0 flex items-center gap-1 overflow-x-auto px-3 py-2 bg-white dark:bg-[#221E27] border-t border-[#E5DFD6] dark:border-[#36303E]">
+            {quickChars.split('').map((ch) => {
+              const code = ch.codePointAt(0)!;
+              const exists = Boolean(style.glyphs[String(code)]?.contours.length);
+              const active = code === selectedUnicode;
+              return (
+                <button
+                  key={ch}
+                  type="button"
+                  onClick={() => onSelectUnicode(code)}
+                  className={`w-7 h-7 shrink-0 rounded text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D]'
+                      : exists
+                      ? 'text-[#29252D] dark:text-[#F4EFE8] hover:bg-[#EAE4F5] dark:hover:bg-[#362C42]'
+                      : 'text-[#655E6B]/50 dark:text-[#ABA2B3]/40'
+                  }`}
+                >
+                  {ch}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          onPointerDown={() => {
+            resizingInspectorRef.current = true;
+          }}
+          title="Drag to resize properties panel"
+          className="w-1.5 cursor-col-resize bg-transparent hover:bg-[#D9A9B5]/60 transition-colors shrink-0 border-l border-[#E5DFD6] dark:border-[#36303E]"
+        />
+
+        <GlyphInspector
+          width={inspectorWidth}
+          glyph={glyph}
+          metrics={metrics}
+          selectedContourIndex={selection?.contourIndex ?? null}
+          selectedPoint={selectedPoint}
+          gridStep={gridStep}
+          showGuides={showGuides}
+          onChangeGridStep={setGridStep}
+          onToggleGuides={setShowGuides}
+          onSelectContour={(idx) =>
+            setSelection({ contourIndex: idx, pointId: glyph.contours[idx]?.points[0]?.id ?? null })
+          }
+          onUpdatePoint={updateSelectedPoint}
+          onTogglePointType={(type: PointType) => {
+            if (!selectedPoint) return;
+            const patch: Partial<BezierPoint> = { type };
+            if (type !== 'corner' && !selectedPoint.handleIn && !selectedPoint.handleOut) {
+              patch.handleIn = { x: -60, y: 0 };
+              patch.handleOut = { x: 60, y: 0 };
+            }
+            updateSelectedPoint(patch);
+          }}
+          onRetractHandles={() => updateSelectedPoint({ type: 'corner', handleIn: null, handleOut: null })}
+          onDeleteSelectedPoint={handleDeleteSelected}
+          onAddStemContour={() =>
+            commitContours([...cloneContours(glyph.contours), createRectContour(120, 0, 90, metrics.capHeight, false)], true)
+          }
+          onToggleContourClosed={(idx) => {
+            const next = cloneContours(glyph.contours);
+            if (!next[idx]) return;
+            next[idx].closed = !next[idx].closed;
+            commitContours(next, true);
+          }}
+          onReverseContour={(idx) => {
+            const next = cloneContours(glyph.contours);
+            if (!next[idx]) return;
+            next[idx] = reverseContour(next[idx]);
+            commitContours(next, true);
+          }}
+          onDeleteContour={(idx) => {
+            const next = cloneContours(glyph.contours);
+            next.splice(idx, 1);
+            commitContours(next, true);
+            setSelection(null);
+          }}
+          onAdvanceWidthChange={handleAdvanceWidthChange}
+          onShiftLSB={handleShiftLSB}
+        />
+      </div>
+
+      {svgImportOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#29252D]/45 p-4">
+          <div className="w-full max-w-lg rounded-xl bg-white dark:bg-[#221E27] border border-[#E5DFD6] dark:border-[#36303E] p-6 shadow-xl">
+            <h3 className="font-display text-lg font-semibold text-[#29252D] dark:text-[#F4EFE8]">
+              Import SVG Glyph Outline
+            </h3>
+            <p className="text-xs text-[#655E6B] dark:text-[#ABA2B3] mt-1">
+              Upload an .svg file or paste an SVG path d attribute to append editable cubic Bézier contours into “{glyph.char}”.
+            </p>
+            <div className="mt-4 space-y-3">
+              <input
+                type="file"
+                accept=".svg,image/svg+xml"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => setSvgImportText(String(reader.result || ''));
+                  reader.readAsText(file);
+                }}
+                className="block w-full text-xs text-[#655E6B] file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-[#EAE4F5] file:text-[#47334F]"
+              />
+              <textarea
+                rows={5}
+                value={svgImportText}
+                onChange={(e) => setSvgImportText(e.target.value)}
+                placeholder="M 100 0 L 100 700 L 220 700 L 220 0 Z"
+                className="w-full p-3 font-mono text-xs rounded-lg bg-[#FAF7F2] dark:bg-[#19161D] border border-[#E5DFD6] dark:border-[#36303E]"
+              />
+              <label className="flex items-center gap-2 text-xs text-[#655E6B] dark:text-[#ABA2B3]">
+                <input type="checkbox" checked={svgImportFlipY} onChange={(e) => setSvgImportFlipY(e.target.checked)} className="accent-[#47334F]" />
+                <span>Invert SVG Y-axis (SVG top-down → Font Y-up)</span>
+              </label>
+            </div>
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button type="button" onClick={() => setSvgImportOpen(false)} className="px-4 py-2 text-xs font-medium rounded-lg text-[#655E6B] hover:bg-[#FAF7F2] dark:hover:bg-[#2B2632]">
+                Cancel
+              </button>
+              <button type="button" onClick={handleApplySvgImport} className="px-4 py-2 text-xs font-medium rounded-lg bg-[#47334F] text-white dark:bg-[#EAE4F5] dark:text-[#29252D]">
+                Import Contours
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

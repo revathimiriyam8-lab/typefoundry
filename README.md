@@ -1,59 +1,64 @@
-# TypeFoundry — Font Design Studio
+# TypeFoundry
 
-A local-first font creation and typography engineering studio. Design vector glyphs with cubic Bézier curves, configure OpenType metrics and kerning pairs, preview compiled typefaces live, validate outlines, generate specimen sheets, and export usable `.otf`, `.ttf`, `.woff`, `.svg`, and UFO-structured font files.
+A professional type design workspace for creating, editing, previewing, and exporting digital typefaces.
 
-## Zero-Database Local Architecture
+## Overview
 
-TypeFoundry stores all projects directly on the local filesystem with **no database** and **no external APIs**:
+TypeFoundry provides a dedicated environment for typography design. It brings glyph editing, font metadata, character organization, spacing controls, and font generation into one application.
 
-```
-TypeFoundryProjects/
-  aurelia-sans/
-    project.json        # Family metadata, metrics, styles, contours, kerning, versions
-    glyphs/*.svg        # Individual vector glyph outlines synced on save
-    exports/*.otf|ttf|woff
-    backups/*.json      # Automatic rolling recovery snapshots
-  vesper-serif/
-    project.json
-    glyphs/
-    exports/
-    backups/
-```
+## Features
 
-Unsaved workspace edits are also buffered in browser `localStorage` for crash recovery.
+- Font project management.
+- Interactive glyph editing workspace.
+- Character map and Unicode browsing.
+- Vector-based glyph outlines.
+- Font metrics and spacing controls.
+- Typography preview.
+- Font metadata management.
+- Supported font export formats.
+- Project organization and export management.
 
-## Included Modules
+## Technology Stack
 
-1. **Font Dashboard** — Local project library, specimen previews, and foundry statistics.
-2. **Font Project Manager** — Create, rename, duplicate, delete, JSON import/export, version history, and backup recovery.
-3. **Glyph Editor** — Interactive SVG cubic Bézier editor with Pen tool, anchor/handle editing, exact de Casteljau curve subdivision, primitives, undo/redo, zoom/pan, snapping grid, draggable advance width, SVG import, and resizable inspector.
-4. **Character Map** — Searchable Unicode blocks, designed/missing filtering, and custom codepoint creation.
-5. **Font Family Manager** — OpenType naming table metadata, style weights/italics, and automated style derivation.
-6. **Spacing & Kerning Studio** — Live vector typesetting strip, side bearings, advance widths, and interactive kerning pair editor.
-7. **Typography Preview** — Live text & waterfall rendered with the compiled `FontFace` binary.
-8. **Font Metrics Editor** — Visual UPM, ascender, cap height, x-height, baseline, descender, and line-gap calibration.
-9. **Variable Font Studio** — Parametric Weight/Width/Slant outline preview, custom axis metadata, and static instance extraction.
-10. **Font Pairing Lab** — Side-by-side live dual-typeface comparison with saved editorial presets.
-11. **Font Specimen Generator** — Printable proof sheets with high-DPI PNG, vector SVG, and print-to-PDF export.
-12. **Import & Export Studio** — Real `.otf`, `.ttf`, `.woff`, `.svg`, and `.ufo.json` compilation plus `.ttf`/`.otf`/`.woff` binary import.
-13. **Font Validation** — Outline topology, coverage, metrics, metadata, and round-trip OpenType binary verification.
-14. **Documentation** — Interactive Cubic Bézier de Casteljau playground, glyph anatomy explorer, and font format reference.
+- React 19
+- TypeScript
+- Vite
+- Tailwind CSS 4
+- OpenType.js
+- Node.js and Express
+- Django backend components
+- Motion
+- Lucide React
 
-## Running the Live Studio (Node.js + Vite + Express)
+## Installation
 
 ```bash
+git clone https://github.com/revathimiriyam8-lab/typefoundry.git
+cd typefoundry
 npm install
-npm run dev       # Starts TypeFoundry Studio on http://localhost:3000
-npm test          # Runs automated font engine, Bézier, binary export, and persistence tests
-npm run build     # Builds production bundle
+npm run dev
 ```
 
-## Optional Standalone Python / Django + FontTools Backend
-
-A zero-database Django implementation (`DATABASES = {}`) reading and writing the exact same `TypeFoundryProjects/` directory structure is provided in `django_backend/`:
+## Development Commands
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python3 django_backend/manage.py runserver 0.0.0.0:8000
+npm run build
+npm run lint
+npm test
 ```
+
+## Project Structure
+
+- `src/` — frontend application.
+- `django_backend/` — Django backend components.
+- `TypeFoundryProjects/` — font projects and exports.
+- `docs/` — advanced guides.
+- `tests/` — font-engine tests.
+
+## Workflow
+
+Create a font project, edit glyphs, configure typography metrics, preview text, validate the font, and export supported font files.
+
+## License
+
+See the repository license for usage and distribution terms.
